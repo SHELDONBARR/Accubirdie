@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Tee time radar</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1a12);--ink:light-dark(#14251a,#eef5ee);--mut:light-dark(#4d6153,#a9bfae);--line:light-dark(#cfdccf,#2b4334);--fair:light-dark(#1d6a3a,#15502b);--mint:light-dark(#e4f1e2,#13291b);--sand:light-dark(#f0e2bd,#3a3220);--red:light-dark(#c81e26,#ff6a6a);--blue:light-dark(#1f6fb2,#6db4ec)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big,button,th{font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif}
+h1{font-size:clamp(36px,8vw,52px);line-height:1.02;margin:0;font-weight:700}h2{font-size:30px;line-height:1.05;margin:0 0 6px;font-weight:700}
+p{margin:0 0 12px;max-width:66ch}.mut{color:var(--mut);font-size:14px}
+section{padding:32px max(16px,calc(50vw - 540px))}.mint{background:var(--mint)}
+button,select,input{font-size:16px;min-height:44px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px}
+button{font-size:18px;font-weight:600;cursor:pointer}button[aria-pressed=true]{background:var(--fair);color:#fff;border-color:var(--fair)}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.scroll{overflow-x:auto}.big{font-size:32px;line-height:1.05;font-weight:700;display:block}
+label{display:grid;gap:3px;font-size:14px;color:var(--mut)}a{color:inherit}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:14px 20px;margin:14px 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+#hero{background:var(--fair);color:#fff;padding-bottom:0;position:relative;overflow:hidden}
+#hero button{background:transparent;color:#fff;border-color:#ffffff80;flex:1 1 100px;padding:4px 8px;line-height:1.1}#hero button[aria-pressed=true]{background:#fff;color:#14452a;border-color:#fff}
+#why{font-size:17px;margin-top:10px;min-height:52px}#hole{display:block;width:100vw;margin-left:calc(50% - 50vw);height:210px;overflow:visible}
+#flag{transform-origin:270px 40px;animation:w 1.6s ease-in-out infinite alternate}@keyframes w{to{transform:skewY(5deg)}}
+#rain line{animation:r .8s linear infinite}@keyframes r{to{transform:translate(-8px,34px)}}
+#now{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}#now b{font:700 27px/1 "Barlow Condensed","Arial Narrow",sans-serif;display:block}#now span{font-size:13px}
+#msg{background:var(--sand);padding:12px max(16px,calc(50vw - 540px));font-weight:500}#msg:empty{display:none}
+</style>
+<section id="hero"><div class="row" id="courses"></div>
+<h1 id="verdict">Reading the sky</h1><p id="why" aria-live="polite">Loading forecasts for all your courses.</p><div id="now"></div>
+<svg id="hole" viewBox="0 0 400 210" preserveAspectRatio="xMidYMax meet" role="img" aria-label="A golf green with a flag that moves with the wind">
+<path d="M-900 120C-300 40 60 96 180 84S420 50 1300 110V210H-900Z" fill="#2f8449"/><path d="M-900 160C-200 110 60 128 200 122S440 128 1300 150V210H-900Z" fill="#46a05c"/>
+<ellipse cx="275" cy="160" rx="112" ry="24" fill="#7cc576"/><ellipse cx="268" cy="156" rx="98" ry="18" fill="#93d488"/>
+<path d="M62 166c14-20 60-20 78-6 14 12-6 24-36 24s-56-2-42-18Z" fill="#c9ad69"/><path d="M68 169c14-14 52-14 66-3 10 10-8 16-32 16s-46-2-34-13Z" fill="#efdca8"/>
+<ellipse cx="270" cy="157" rx="6" ry="2.4" fill="#174527"/><path d="M270 157l42 7" stroke="#5aa45d" stroke-width="3"/><path d="M270 157V38" stroke="#fff" stroke-width="3"/><g id="flag"></g>
+<circle cx="222" cy="159" r="5" fill="#fff"/><path d="M218 162a5 5 0 0 0 8 0Z" fill="#c4d6c6"/><g id="rain" stroke="#d5ecff" stroke-width="1.6" stroke-linecap="round"></g></svg></section>
+<div id="msg" role="status"></div>
+
+<style>#tee .f{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-bottom:16px}#tee select{width:100%}#best button{text-align:left;padding:8px 12px;line-height:1.2;flex:1 1 150px}#best small{display:block;font:14px Barlow,sans-serif}</style>
+<section id="tee"><h2>Plan your round</h2><div class="f">
+<label>Day<select id="day"></select></label><label>Tee time<select id="time"></select></label>
+<label>Holes<select id="holes"><option value="18">18 holes</option><option value="9">9 holes</option></select></label>
+<label>Getting around<select id="ride"><option value="walk">Walking</option><option value="cart">Cart</option></select></label></div>
+<div class="kv" id="round"></div><p id="ground"></p>
+<h2 style="font-size:23px;margin-top:20px">Best tee times ahead</h2><div class="row" id="best"></div></section>
+
+<style>#map{height:min(62vh,480px);margin:0 calc(50% - 50vw);background:#dfe7e0;isolation:isolate}#bar{display:flex;gap:10px;align-items:center;margin:12px 0}#bar input{flex:1;padding:0;accent-color:var(--fair)}#stamp{min-width:112px;font-weight:600;font-size:15px}
+#next{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:8px 0 4px}#next div{text-align:center;font-size:13px}#next i{display:block;height:34px;border-radius:4px;background:var(--line);margin-bottom:3px;font:600 14px/34px Barlow,sans-serif}
+.pin{background:var(--red);color:#fff;font:600 14px Barlow,sans-serif;border:0}.leaflet-tooltip.pin{background:#c81e26}.leaflet-tooltip-top.pin::before{border-top-color:#c81e26}.leaflet-container button,.leaflet-container a{color:#123}
+</style>
+<section class="mint" id="radar"><h2>Radar</h2><p id="arrive">Checking the radar over the course.</p><div id="next"></div><p class="mut">Rain rate over the course in mm/h, projected from radar movement.</p>
+<div class="row" id="src"></div><div id="map"></div>
+<div id="bar"><button id="play" aria-label="Play radar">Play</button><input id="scrub" type="range" min="0" max="0" value="0" aria-label="Radar time"><span id="stamp"></span></div>
+<div class="row"><button id="base" aria-pressed="false">Satellite view</button><button id="bolt" aria-pressed="false">Lightning</button><button id="fit">All courses</button></div><p class="mut" id="srcnote"></p></section>
+
+<style>#card table{border-collapse:collapse;width:100%}#card th,#card td{border:1px solid var(--line);text-align:center;height:42px;min-width:52px;padding:2px 5px}#card thead th{background:var(--fair);color:#fff;font-size:18px}#card .name{text-align:left;position:sticky;left:0;background:var(--bg);min-width:112px;font-size:17px;z-index:1}#card thead .name{background:var(--fair)}.inr{background:var(--sand)}.dk{opacity:.45}
+.s{display:inline-grid;place-items:center;width:28px;height:28px;font:700 19px/1 "Barlow Condensed",sans-serif}.b1{border:2px solid var(--red);color:var(--red);border-radius:50%}.g1{border:2px solid}.g2{border:5px double;width:32px;height:32px}</style>
+<section id="card"><h2>Weather scorecard</h2><p>Each hour is scored like a hole. A circle beats par, a square is over par. The shaded hours are your round.</p><div class="scroll" id="tbl"></div><p class="mut" style="margin-top:10px">Par is dry, 8 to 14 °C feels-like and gusts under 25 km/h. Rain, gusts, cold, snow and fog add strokes. Warmth takes one off. Faded hours are dark. Yr leads. The other forecasts fill in gusts and rain chance, and take over if Yr is down.</p></section>
+
+<style>#wind .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px;align-items:center}#dial{width:100%;max-width:290px;margin:auto;display:block}#wind input{width:100%;padding:0;accent-color:var(--fair)}</style>
+<section class="mint" id="wind"><h2>What the wind does to your shot</h2><div class="g"><svg id="dial" viewBox="0 0 240 240" role="img" aria-label="Wind direction against your shot line"></svg><div>
+<label>Yardage: <output id="ydo"></output><input id="yd" type="range" min="60" max="280" step="5" value="150"></label>
+<label>Shot direction: <output id="dro"></output><input id="dr" type="range" min="0" max="345" step="15" value="0"></label>
+<span class="big" id="plays"></span><p id="playsw"></p><p class="mut">Rule of thumb: 1% longer per mph into the wind, 0.5% shorter per mph downwind, and about 2 yards per 10 °F on a 200-yard shot. Hills and lie are not included.</p></div></div></section>
+
+<style>#mod div{display:grid;grid-template-columns:126px 1fr 74px;gap:10px;align-items:center;margin:9px 0}#mod i{height:18px;background:var(--blue);border-radius:3px;min-width:2px;display:block}#mod b{text-align:right}#st{list-style:none;padding:0;margin:12px 0}#st li{display:flex;justify-content:space-between;gap:14px;border-top:1px solid var(--line);padding:9px 0}#st li b{text-align:right}</style>
+<section id="agree"><h2>Do the forecasts agree?</h2><p id="agw"></p><div id="mod"></div><h2 style="font-size:23px;margin-top:26px">Live sources</h2><ul id="st"></ul><button id="ref">Refresh now</button>
+<p class="mut" style="margin-top:14px">Times are BC time (UTC-7 all year). Forecasts are estimates and radar can miss light rain. If you hear thunder, get off the course and wait 30 minutes after the last rumble. Data: <a href="https://api.met.no/">MET Norway</a> (the service behind Yr, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, blended with other models), Environment and Climate Change Canada, Open-Meteo, RainViewer.</p></section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const C=[{n:'Pitt Meadows',f:'Pitt Meadows Golf Club',lat:49.2493,lon:-122.6931,l:[['the course','http://www.pittmeadowsgolf.com/']]},{n:'Burnaby Mountain',f:'Burnaby Mountain Golf Course',lat:49.2650,lon:-122.9429,l:[['the course','https://www.golfburnaby.ca/burnaby-mountain']]},{n:'South Vancouver',f:'Marine Drive or Point Grey',lat:49.2236,lon:-123.1699,l:[['Marine Drive','http://www.marine-drive.com/'],['Point Grey','http://www.pointgreygolf.com/']],pins:[['Marine Drive Golf Club',49.2173,-123.1596],['Point Grey Golf & Country Club',49.2298,-123.1802]]}];
+const M=[['','Best match'],['gem_hrdps_continental','Canada HRDPS'],['ecmwf_ifs025','Europe ECMWF'],['gfs_seamless','US GFS'],['icon_seamless','Germany ICON']];
+const GEO='https://geo.weather.gc.ca/geomet';
+const S={c:0,holes:18,ride:'walk',day:0,tee:0};
+try{const o=JSON.parse(localStorage.teeRadar||'{}');if(C[o.c])S.c=o.c;if(o.holes==9)S.holes=9;if(o.ride=='cart')S.ride='cart'}catch{}
+const save=()=>{try{localStorage.teeRadar=JSON.stringify({c:S.c,holes:S.holes,ride:S.ride})}catch{}};
+$('holes').value=S.holes;$('ride').value=S.ride;
+// BC time is a fixed UTC-7, so it never depends on the phone's time zone tables
+const L=t=>new Date((t-25200)*1000),now=()=>Date.now()/1000,mid=t=>Math.floor((t-25200)/86400)*86400+25200;
+const hm=t=>{const d=L(t),h=d.getUTCHours();return (h%12||12)+':'+String(d.getUTCMinutes()).padStart(2,'0')+(h<12?' am':' pm')};
+const dn=t=>{const k=Math.round((mid(t)-mid(now()))/86400);return k==0?'Today':k==1?'Tomorrow':L(t).toLocaleDateString('en-CA',{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'})};
+const comp=d=>['N','NE','E','SE','S','SW','W','NW'][Math.round(d/45)%8];
+const sun=(m,c)=>{const r=Math.PI/180,n=Math.floor((m+43200)/86400-10957.5+.5),J=n-c.lon/360,g=(357.5291+.98560028*J)%360,e=1.9148*Math.sin(g*r)+.02*Math.sin(2*g*r),l=(g+e+282.9372)%360,tr=J+.0053*Math.sin(g*r)-.0069*Math.sin(2*l*r),sd=Math.sin(l*r)*Math.sin(23.4397*r),cd=Math.cos(Math.asin(sd)),w=Math.acos((Math.sin(-.833*r)-Math.sin(c.lat*r)*sd)/(Math.cos(c.lat*r)*cd))/r,u=x=>(x+10957.5)*86400;return[u(tr-w/360),u(tr+w/360)]};
+const st={};const src=(k,v)=>{st[k]=v;$('st').innerHTML=Object.entries(st).map(([a,b])=>`<li><span>${esc(a)}</span><b>${esc(b)}</b></li>`).join('')};
+const get=async(u,t)=>{const a=new AbortController(),k=setTimeout(()=>a.abort(),12000);try{const r=await fetch(u,{signal:a.signal});if(!r.ok)throw Error('HTTP '+r.status);return await(t?r.text():r.json())}finally{clearTimeout(k)}};
+
+let W=null,raw=[];
+const med=a=>{a=a.filter(x=>x!=null).sort((x,y)=>x-y);const n=a.length;return n?n%2?a[n>>1]:(a[n/2-1]+a[n/2])/2:null};
+const score=h=>{const r=h.rain,g=h.gust,f=h.feel;let s=r<.1?(h.prob>60?.5:0):r<.5?1:r<1.5?2:r<4?3.5:5;s+=g<25?0:g<40?1:g<55?2:4;s+=f<3?2:f<8?1:f<14?0:f<=27?-1:f<33?0:1;if(h.snow>0)s+=4;if(h.code==45||h.code==48)s+=1;if(h.code>=95)s+=6;return s};
+const build=()=>{W=C.map((c,ci)=>{const base=(raw.find(x=>x&&x.k==='')||raw.find(Boolean)).d[ci].hourly,ix=raw.filter(Boolean).map(x=>{const h=x.d[ci].hourly;return{n:x.n,h,m:new Map(h.time.map((t,i)=>[t,i]))}}),suns={};
+ const hrs=base.time.map((t,i)=>{const all=k=>ix.map(x=>{const j=x.m.get(t);return j==null?null:x.h[k]?.[j]});const v=k=>{const a=all(k),y=ix.findIndex(x=>x.n[0]=='Y');return y>=0&&a[y]!=null?a[y]:med(a)},b=k=>base[k]?.[i]??0,m=mid(t);suns[m]??=sun(m,c);
+ const h={t,rain:v('precipitation')??0,gust:v('wind_gusts_10m')??v('wind_speed_10m')??0,wind:v('wind_speed_10m')??0,temp:v('temperature_2m'),feel:v('apparent_temperature')??v('temperature_2m')??10,prob:base.precipitation_probability?.[i]??null,dir:v('wind_direction_10m')??0,snow:v('snowfall')??0,code:Math.max(b('weather_code'),...all('weather_code').filter(x=>x>=95)),light:t+1800>suns[m][0]&&t+1800<suns[m][1],each:ix.map((x,j)=>({n:x.n,r:all('precipitation')[j],g:all('wind_gusts_10m')[j]}))};h.s=score(h);h.gust=Math.max(h.gust,h.wind);h.s=score(h);return h});return{hrs}})};
+const dur=()=>(S.holes==18?4.25:2.15)*3600+(S.ride=='walk'?S.holes*50:0);
+// Open-Meteo rain is the sum for the hour before its timestamp, so wet hours are read from the next entry
+const win=(ci,t)=>{const e=t+dur(),h=W[ci].hrs,o=[];h.forEach((x,i)=>{const w=Math.min(e,x.t+3600)-Math.max(t,x.t);if(w>0){const y=h[i+1]||x,z={...x,rain:y.rain,snow:y.snow,prob:y.prob,each:x.each.map((q,j)=>({n:q.n,g:q.g,r:y.each[j]?.r})),w:w/3600};z.s=score(z);o.push(z)}});return o};
+const sm=(ci,t)=>{const h=win(ci,t);if(!h.length)return null;const w=h.reduce((a,x)=>a+x.w,0),mx=k=>Math.max(...h.map(x=>x[k]));return{h,avg:h.reduce((a,x)=>a+x.s*x.w,0)/w,rain:h.reduce((a,x)=>a+x.rain*x.w,0),gust:mx('gust'),feel:Math.min(...h.map(x=>x.feel)),prob:mx('prob'),snow:mx('snow'),storm:h.some(x=>x.code>=95),end:t+dur(),full:w*3600>=dur()-60}};
+const verdict=(r,set)=>r.storm?'Thunder risk, stay off':r.snow>0?'Snow risk, sit this out':r.end>set?'You will run out of light':r.avg<=-.4?'Great day for golf':r.avg<=.8?'Good to go':r.avg<=2?'Playable, dress for it':r.avg<=3.5?'Rough round ahead':'Skip this one';
+const teeList=m=>{const[a,b]=sun(m,C[S.c]),o=[];for(let t=Math.ceil(a/1800)*1800;t<b-3600;t+=1800)if(t>now()-900)o.push(t);return o};
+const bests=()=>{const o=[],m0=mid(now());for(let d=0;d<7;d++){const m=mid(m0+d*86400+3600),set=sun(m,C[S.c])[1];let b=null;for(const t of teeList(m)){const r=sm(S.c,t);if(r&&r.full&&r.end<=set&&!r.storm&&(!b||r.avg<b.r.avg-.05))b={t,r,m}}if(b)o.push(b)}return o.sort((a,b)=>a.r.avg-b.r.avg)};
+
+const days=()=>{const m0=mid(now());fill('day',[...Array(7)].map((_,i)=>`<option value="${m0+i*86400}">${esc(dn(m0+i*86400+3600))}</option>`).join(''))};
+const times=()=>{const l=teeList(S.day);if(!l.includes(S.tee))S.tee=l.reduce((a,t)=>Math.abs(t-S.tee)<Math.abs(a-S.tee)?t:a,l[0]||0);fill('time',l.length?l.map(t=>`<option value="${t}">${hm(t)}</option>`).join(''):'<option>No daylight left</option>');if(l.length)$('time').value=S.tee};
+const pick=t=>{auto1=false;S.day=mid(t);S.tee=t;$('day').value=S.day;times();draw()};
+const kv=(a,b,c)=>`<div><span class="mut">${a}</span><span class="big">${b}</span><span class="mut">${c}</span></div>`;
+
+const draw=()=>{const c=C[S.c];$('courses').innerHTML=C.map((x,i)=>`<button data-c="${i}" aria-pressed="${i==S.c}">${x.n}</button>`).join('');if(!W)return;
+ const H=W[S.c].hrs,n=[...H].reverse().find(h=>h.t<=now())||H[0],[rise,set]=sun(S.day,c),r=S.tee?sm(S.c,S.tee):null,os=S.tee?C.map((x,i)=>({n:x.n,i,s:i==S.c?null:sm(i,S.tee)})).filter(x=>x.s).sort((a,b)=>a.s.avg-b.s.avg):[];
+ $('now').innerHTML=[[Math.round(n.temp)+'°','now, feels '+Math.round(n.feel)+'°'],[Math.round(n.wind),'km/h from '+comp(n.dir)],[n.each.some(q=>q.g!=null)?Math.round(n.gust):'–','km/h gusts'],[hm(sun(mid(now()),c)[1]).replace(' pm',''),'sunset pm']].map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+ const k=Math.min(1,n.gust/45),y=40+(1-k)*30;$('flag').innerHTML=`<path d="M270 40Q${285+k*12} ${42+(1-k)*14} ${284+k*46} ${y+8}L270 72Z" fill="#e02b33"/><path d="M270 60Q${285+k*8} ${60+(1-k)*8} ${284+k*46} ${y+8}L270 72Z" fill="#a9161d"/>`;$('flag').style.animationDuration=2.4-k*1.9+'s';
+ const wet=win(S.c,now())[0]?.rain>=.1;$('rain').innerHTML=wet?[...Array(34)].map((_,i)=>`<line x1="${i*37%420}" y1="${i*53%150-20}" x2="${i*37%420-4}" y2="${i*53%150-6}"/>`).join(''):'';
+ {const q=r?r.h[0]:n,m=S.tee?S.day:mid(now()),[a,b]=sun(m,c);window.teeWx={wind:q.wind,gust:q.gust,dir:q.dir,rain:q.rain,snow:q.snow,code:q.code,rise:a,set:b,t:S.tee||now(),course:S.c,label:S.tee?dn(S.tee)+' at '+hm(S.tee):''};dispatchEvent(new Event('teewx'))}
+ if(!r){$('verdict').textContent='No round possible';$('why').textContent='No daylight left on this day. Pick another.';$('round').innerHTML=''}
+ else{$('verdict').textContent=verdict(r,set);
+ $('why').textContent=`${dn(S.tee)}, ${hm(S.tee)}, ${S.holes} holes at ${c.f}${r.h[0].each.some(q=>q.n[0]=='Y'&&q.r!=null)?', using the Yr forecast':''}. `+(()=>{if(!os.length)return'';if(os[0].s.avg<r.avg-.35)return os[0].n+' looks better at that time.';const q=os.filter(x=>x.s.avg<r.avg+.35).map(x=>x.n);return q.length?q.join(' and ')+(q.length>1?' look':' looks')+' about the same.':'It looks better than '+os.map(x=>x.n).join(' and ')+'.'})();
+ const rs=r.h[0].each.map((q,j)=>r.h.reduce((a,h)=>a+(h.each[j]?.r||0)*h.w,0)).filter((x,j)=>r.h.some(h=>h.each[j]?.r!=null));if(Math.max(...rs)-Math.min(...rs)>=2)$('why').textContent+=' Other forecasts disagree on rain, so check the comparison below.';
+ $('round').innerHTML=kv('Rain during round',r.rain<.1?'Dry':r.rain.toFixed(1)+' mm',r.h.some(h=>h.prob!=null)?'up to '+Math.round(r.prob)+'% chance':'chance not given')+kv(r.h.some(h=>h.each.some(q=>q.g!=null))?'Peak gust':'Peak wind, gusts not given',Math.round(r.gust)+' km/h','from '+comp(r.h[0].dir)+' at the start')+kv('Coldest feels-like',Math.round(r.feel)+'°',r.feel<8?'cold hands, shorter carry':'comfortable enough')+kv('Finish about',hm(r.end),r.end>set?`sunset is ${hm(set)}, pick an earlier time or 9 holes`:`sunset is ${hm(set)}`)}
+ const ref=S.tee||now(),pw=H.filter(h=>h.t>ref-172800&&h.t<=ref),pr=pw.reduce((a,h)=>a+h.rain,0),mn=Math.min(...H.filter(h=>h.t>ref-32400&&h.t<=ref).map(h=>h.temp));
+ $('ground').innerHTML=`<b>Ground:</b> ${H[0].t>ref-169200?'Rain history is not available right now.':pr.toFixed(0)+' mm of rain in the 48 hours before. '}${H[0].t>ref-169200?'':pr<4?'Expect decent roll.':pr<15?'Expect soft fairways and little roll.':'Expect soggy turf, plugged balls and possible cart limits.'} ${mn<=2?`<b>Frost delay possible</b>, low of ${mn.toFixed(0)}° beforehand. `:''}Check with ${c.l.map(x=>`<a href="${x[1]}" target="_blank" rel="noopener">${x[0]}</a>`).join(' or ')}`;
+ const b=bests().slice(0,4);$('best').innerHTML=b.length?b.map(x=>`<button data-t="${x.t}" aria-pressed="${x.t==S.tee}">${esc(dn(x.t))} ${hm(x.t)}<small>${esc(verdict(x.r,1e12))}, ${x.r.rain<.1?'dry':x.r.rain.toFixed(1)+' mm'}, ${x.r.h.some(h=>h.each.some(q=>q.g!=null))?'gusts':'wind'} ${Math.round(x.r.gust)}</small></button>`).join(''):'<p>No full round fits in daylight this week. Try 9 holes.</p>';
+ const D=t=>win1(t),hs=H.filter(h=>h.t>=S.day+21600&&h.t<S.day+79200),win1=(t,i=S.c)=>{const a=W[i].hrs,j=a.findIndex(h=>h.t==t),z={...a[j],rain:(a[j+1]||a[j]).rain,snow:(a[j+1]||a[j]).snow,prob:(a[j+1]||a[j]).prob,each:(a[j+1]||a[j]).each};z.s=score(z);return z};
+ const cell=s=>{const v=Math.round(s);return`<span class="s ${v<0?'b1':v>=3?'g2':v>0?'g1':''}">${v>0?'+'+v:v||'E'}</span>`},rows=[['Score',h=>cell(h.s)],[raw.some(x=>x&&x.k=='yr')?'Yr rain mm':'Rain mm',h=>h.rain<.05?'0':h.rain.toFixed(1)],['Others, rain mm',h=>{const q=med(h.each.filter(x=>x.n[0]!='Y').map(x=>x.r));return q==null?'–':q<.05?'0':q.toFixed(1)}],['Rain chance',h=>h.prob==null?'–':Math.round(h.prob)+'%'],['Wind',h=>Math.round(h.wind)+' '+comp(h.dir)],['Gusts',h=>h.each.some(q=>q.g!=null)?Math.round(h.gust):'–'],['Feels like',h=>Math.round(h.feel)+'°'],...C.map((x,i)=>[x.n,h=>cell(win1(h.t,i).s)]).filter((x,i)=>i!=S.c)],zs=hs.map(h=>D(h.t)),cl=h=>(S.tee&&h.t+3600>S.tee&&h.t<S.tee+dur()?'inr ':'')+(h.light?'':'dk');
+ $('tbl').innerHTML=`<table><thead><tr><th class="name">${esc(dn(S.day+3600))}</th>${zs.map(h=>{const u=L(h.t).getUTCHours();return`<th>${u%12||12}${u<12?'a':'p'}</th>`}).join('')}</tr></thead>${rows.map(q=>`<tr><th class="name">${q[0]}</th>${zs.map(h=>`<td class="${cl(h)}">${q[1](h)}</td>`).join('')}</tr>`).join('')}</table>`;
+ if(r){const e=r.h[0].each.map((q,j)=>({n:q.n,r:r.h.every(h=>h.each[j]?.r==null)?null:r.h.reduce((a,h)=>a+(h.each[j]?.r||0)*h.w,0)})).filter(x=>x.r!=null),x=Math.max(2,...e.map(q=>q.r)),lo=Math.min(...e.map(q=>q.r)),hi=Math.max(...e.map(q=>q.r));
+ $('agw').textContent=e.length<2?'Only one forecast is available for this round.':hi<.3?'Yes. Every model keeps your round close to dry.':hi-lo<2?`Mostly. Rain during your round ranges from ${lo.toFixed(1)} to ${hi.toFixed(1)} mm.`:`Not yet. Rain during your round ranges from ${lo.toFixed(1)} to ${hi.toFixed(1)} mm, so check again closer to tee time.`;
+ $('mod').innerHTML=e.map(q=>`<div><span>${q.n}</span><i style="width:${q.r/x*100}%"></i><b>${q.r.toFixed(1)} mm</b></div>`).join('')}
+ dial(r?r.h[0]:n)};
+let dh=null;const dial=h=>{if(h)dh=h;const y=+$('yd').value,b=+$('dr').value;$('ydo').textContent=y+' yards';$('dro').textContent=comp(b)+', '+b+'°';if(!dh)return;
+ const mph=dh.wind*.6214,a=(dh.dir-b)*Math.PI/180,hd=mph*Math.cos(a),x=mph*Math.sin(a),p=y*(1+(hd>0?hd*.01:hd*.005))+(70-(dh.temp*1.8+32))/10*2*y/200,ar=(d,r1,r2,col,w,m)=>{const q=d*Math.PI/180,s=Math.sin(q),k=-Math.cos(q);return`<path d="M${120+s*r1} ${120+k*r1}L${120+s*r2} ${120+k*r2}" stroke="${col}" stroke-width="${w}" marker-end="url(#${m})"/>`};
+ $('plays').textContent='Plays like '+Math.round(p)+' yards';$('playsw').textContent=`${Math.round(dh.wind)} km/h ${Math.abs(hd)<1.5?'mostly across':hd>0?'into you':'behind you'}${Math.abs(x)>2?', pushing the ball '+(x>0?'left':'right'):''}, at ${Math.round(dh.temp)}°.`;
+ $('dial').innerHTML=`<defs><marker id="mw" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="3.4" markerHeight="3.4" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--blue)"/></marker><marker id="ms" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="3.4" markerHeight="3.4" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--red)"/></marker></defs><circle cx="120" cy="120" r="92" fill="var(--bg)" stroke="var(--line)" stroke-width="2"/>${['N','E','S','W'].map((t,i)=>`<text x="${120+[0,106,0,-106][i]}" y="${125+[-104,0,106,0][i]}" text-anchor="middle" font-size="16" font-weight="600" fill="var(--ink)">${t}</text>`).join('')}${ar(dh.dir,84,14,'var(--blue)',7,'mw')}${ar(b,14,80,'var(--red)',5,'ms')}<circle cx="120" cy="120" r="7" fill="var(--ink)"/><text x="4" y="236" font-size="14" fill="var(--blue)">Wind</text><text x="236" y="236" text-anchor="end" font-size="14" fill="var(--red)">Your shot</text>`};
+
+// Yr / MET Norway. Its terms ask for at least 3 hours of caching outside the Nordic region.
+const yrHours=j=>{const T=j.properties.timeseries.map(x=>({t:Date.parse(x.time)/1000,d:x.data.instant.details,a:x.data.next_1_hours,b:x.data.next_6_hours})),o={time:[],temperature_2m:[],apparent_temperature:[],precipitation:[],wind_speed_10m:[],wind_gusts_10m:[],wind_direction_10m:[],weather_code:[],snowfall:[],precipitation_probability:[]};
+ let pr=null,ps=0;T.forEach((x,i)=>{const n=T[i+1];if(!n)return;const k=Math.round((n.t-x.t)/3600),p=x.a||x.b,sy=p?.summary?.symbol_code||'',mm=p?.details?.precipitation_amount??null;for(let q=0;q<k;q++){const mix=f=>x.d[f]==null?null:x.d[f]+((n.d[f]??x.d[f])-x.d[f])*q/k;
+ o.time.push(x.t+q*3600);o.temperature_2m.push(mix('air_temperature'));o.apparent_temperature.push(mix('apparent_air_temperature'));const w=mix('wind_speed');o.wind_speed_10m.push(w==null?null:w*3.6);const g=mix('wind_speed_of_gust');o.wind_gusts_10m.push(g==null?null:g*3.6);o.wind_direction_10m.push(x.d.wind_from_direction??0);o.precipitation.push(pr);pr=mm==null?null:x.a?mm:mm/6;o.snowfall.push(ps);ps=/snow|sleet/.test(sy)?.1:0;o.weather_code.push(/thunder/.test(sy)?95:/fog/.test(sy)?45:/clearsky/.test(sy)?0:/fair/.test(sy)?1:/partly/.test(sy)?2:3);o.precipitation_probability.push(null)}});return{hourly:o}};
+const yr=async()=>{const n='Yr (MET Norway)';try{let c=null;try{c=JSON.parse(localStorage.teeRadarYr)}catch{}
+ if(!c||c.d?.length!=C.length||now()-c.t>10800){c={t:now(),d:(await Promise.all(C.map(x=>get(`https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=${x.lat}&lon=${x.lon}`)))).map(yrHours)};try{localStorage.teeRadarYr=JSON.stringify(c)}catch{}}
+ src(n+' forecast','Loaded '+hm(c.t));return{k:'yr',n,d:c.d}}catch{src(n+' forecast','Not available');return null}};
+let auto1=true;const fill=(id,h)=>{const e=$(id);if(e._h!==h){e._h=h;e.innerHTML=h}};
+const paint=first=>{build();if(!S.tee||S.tee<now()-3600||(first&&auto1)){const m0=mid(now()),bb=bests(),b=bb.find(x=>x.m<=m0+90000)||bb[0];S.day=b?b.m:m0;S.tee=b?b.t:0}days();$('day').value=S.day;times();draw()};
+const model=async(k,n)=>{const v='temperature_2m,apparent_temperature,precipitation,wind_speed_10m,wind_gusts_10m';try{const d=await get(`https://api.open-meteo.com/v1/forecast?latitude=${C.map(c=>c.lat)}&longitude=${C.map(c=>c.lon)}&hourly=${v}${k?'&models='+k:',precipitation_probability,wind_direction_10m,weather_code,snowfall'}&past_days=2&forecast_days=8&timeformat=unixtime&timezone=GMT`);src(n+' forecast','Loaded '+hm(now()));return{k,n,d}}catch(e){src(n+' forecast',e.message=='HTTP 429'?'Daily limit reached':'Not available');return null}};
+// Each source draws as soon as it answers, so one slow source never holds up the page. Yr is always slot 0.
+const forecast=async()=>{let old=0;const first=!W;if(first){try{const o=JSON.parse(localStorage.teeRadarData);if(now()-o.t<43200&&o.raw.length==6&&o.raw.some(Boolean)&&o.raw.every(x=>!x||x.d.length==C.length)){raw=o.raw;paint(true);old=o.t}}catch{raw=[];W=null}}
+ const slot=raw.length==6?raw.slice():Array(6).fill(null),ok=[];
+ await Promise.all([yr(),...M.map(m=>model(...m))].map(async(p,i)=>{const v=await p;if(!v)return;ok[i]=1;slot[i]=v;raw=slot.slice();try{paint(first);if(!old)$('msg').textContent=''}catch{ok[i]=0;slot[i]=null;src(v.n+' forecast','Could not be read')}}));
+ if(ok.some(Boolean)){raw=slot.map((x,i)=>ok[i]?x:null);paint(first);$('msg').textContent='';try{localStorage.teeRadarData=JSON.stringify({t:now(),raw})}catch{}}
+ else if(W)$('msg').textContent='Live weather could not load, so this is the last saved forecast. Tap Refresh now near the bottom to try again.';
+ else{$('verdict').textContent='No forecast yet';$('why').textContent='Live weather could not load.';fail()}};
+const fail=()=>{$('msg').textContent=location.protocol=='file:'?'Live data is blocked or offline here. If this is a file preview, open the file in Chrome, Safari or Edge instead.':'Weather could not load. Check your connection, then tap Refresh now near the bottom.'};
+
+const al={};const alerts=async()=>{try{const g=await get('https://api.weather.gc.ca/collections/weather-alerts/items?f=json&limit=50&bbox=-123.19,49.21,-122.69,49.27');const seen=new Set(),a=(g.features||[]).map(f=>f.properties||{}).filter(p=>{const e=Date.parse(p.expiration_datetime),k=p.alert_name_en+p.feature_name_en;return!(e<Date.now())&&!/ended|cancel/i.test(p.status_en||'')&&!seen.has(k)&&seen.add(k)});src('Environment Canada alerts',a.length?a.map(p=>(p.alert_name_en||'Alert')+' ('+(p.feature_name_en||'local area')+')').join(', '):'None in effect');if(a.length&&W)$('msg').textContent='Official alert: '+st['Environment Canada alerts']}catch{src('Environment Canada alerts','Could not check, see weather.gc.ca')}};
+
+const SR={rv:['RainViewer','RainViewer composite, last two hours, every 10 minutes. Coarser when zoomed in.'],rain:['Canada rain','Environment Canada composite, 1 km, every 6 minutes. Frames marked "projected" extend about an hour ahead.']};
+const WL={rain:['RADAR_1KM_RRAI','Radar_1km_RainPrecipRate-Extrapolation']};
+let auto=0,map,cur='rv',F=[],fi=0,tm=0,ld=0;
+const iso=t=>new Date(t*1000).toISOString().slice(0,19)+'Z';
+const dims=async l=>{const x=new DOMParser().parseFromString(await get(`${GEO}?service=WMS&version=1.3.0&request=GetCapabilities&layer=${l}`,1),'text/xml'),d=[...x.getElementsByTagNameNS('*','Dimension')].find(e=>e.getAttribute('name')=='time');const[a,b]=d.textContent.trim().split('/').map(q=>Date.parse(q)/1000);if(!(b>a))throw Error('times');return[a,b]};
+const wms=(l,t)=>L_.tileLayer.wms(GEO,{layers:l,format:'image/png',transparent:true,version:'1.3.0',tileSize:512,...(t?{time:iso(t)}:{}),opacity:0,zIndex:5,attribution:'ECCC'});
+const L_=window.L;
+const frames=async k=>{const o=[];if(WL[k]){const[p,x]=WL[k],[,b]=await dims(p);for(let t=b-3600;t<=b;t+=360)o.push({t,l:wms(p,t)});try{const[,e]=await dims(x);for(let t=b+360;t<=e;t+=360)o.push({t,f:1,l:wms(x,t)})}catch{}src('Environment Canada radar','Scan at '+hm(b));o.n=10}
+ else{const j=await get('https://api.rainviewer.com/public/weather-maps.json');for(const p of j.radar.past)o.push({t:p.time,l:L_.tileLayer(`${j.host}${p.path}/256/{z}/{x}/{y}/2/1_1.png`,{opacity:0,zIndex:5,maxNativeZoom:7,attribution:'RainViewer'})});src('RainViewer','Scan at '+hm(o.at(-1).t))}return o};
+const show=i=>{if(!F.length)return;fi=(i+F.length)%F.length;F.forEach((f,j)=>{if(j==fi){if(!map.hasLayer(f.l))f.l.addTo(map);f.l.setOpacity(.72)}else if(map.hasLayer(f.l)){if(tm)f.l.setOpacity(0);else map.removeLayer(f.l)}});$('scrub').value=fi;$('stamp').textContent=hm(F[fi].t)+(F[fi].f?' projected':'')};
+const stop=()=>{clearInterval(tm);tm=0;$('play').textContent='Play'};
+const load=async k=>{const id=++ld;cur=k;stop();$('src').innerHTML=Object.entries(SR).map(([a,b])=>`<button data-s="${a}" aria-pressed="${a==k}">${b[0]}</button>`).join('');$('srcnote').textContent=SR[k][1];$('stamp').textContent='Loading';let o=[];try{o=await frames(k)}catch{}
+ if(id!=ld)return;F.forEach(f=>map.removeLayer(f.l));F=o;if(!o.length&&k=='rv'&&!auto){auto=1;src('RainViewer','Not available');return load('rain')}if(!o.length){$('stamp').textContent='Unavailable';$('srcnote').textContent=SR[k][0]+' could not load. Try another radar above.';src(k=='rv'?'RainViewer':'Environment Canada radar','Not available');return}$('scrub').max=o.length-1;show(o.n??o.length-1)};
+const nowcast=async()=>{const ci=S.c,c=C[ci],q=(l,t)=>get(`${GEO}?service=WMS&version=1.3.0&request=GetFeatureInfo&layers=${l}&query_layers=${l}&crs=EPSG:4326&bbox=${c.lat-.05},${c.lon-.05},${c.lat+.05},${c.lon+.05}&width=11&height=11&i=5&j=5&info_format=application/json&time=${iso(t)}`).then(g=>{const v=g.features?.[0]?.properties?.value;return v==null?0:parseFloat(v)||0});
+ try{const[,b]=await dims(WL.rain[0]),[,e]=await dims(WL.rain[1]),ts=[...Array(7)].map((_,i)=>b+i*720).filter(t=>t<=e||t==b),v=await Promise.all(ts.map(t=>q(WL.rain[t==b?0:1],t)));if(ci!=S.c)return;src('Environment Canada radar','Scan at '+hm(b));
+ $('next').innerHTML=v.map((x,i)=>`<div><i style="${x>=.1?`background:color-mix(in srgb,#1f6fb2 ${Math.min(100,75+x*8)}%,#0c2a45);color:#fff`:''}">${x>=.1?x.toFixed(1):'0'}</i>${i?hm(ts[i]).replace(/ .m/,''):'Latest'}</div>`).join('');
+ const w=v.findIndex(x=>x>=.1),d=v.findIndex((x,i)=>i&&x<.1);const hz=hm(ts.at(-1));$('arrive').textContent=v[0]>=.1?(d>0?`Radar shows rain at ${c.n} now, easing around ${hm(ts[d])}.`:`Radar shows rain at ${c.n}, lasting until at least ${hz}.`):w>0?`Rain could reach ${c.n} around ${hm(ts[w])}.`:`No rain heading for ${c.n} on radar before ${hz}.`}
+ catch{if(ci!=S.c)return;src('Environment Canada radar','Not available');$('next').innerHTML='';$('arrive').textContent='The projection for the course is not available right now. Use the map below.'}};
+
+const bm={m:L_.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:18,attribution:'Esri and contributors'}),s:L_.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:18,attribution:'Esri, Maxar'})};
+map=L_.map('map',{layers:[bm.m],scrollWheelZoom:false,zoomSnap:.25,maxZoom:16});const both=()=>map.fitBounds(C.map(c=>[c.lat,c.lon]),{padding:[52,70],maxZoom:11});both();
+C.forEach((c,i)=>L_.circleMarker([c.lat,c.lon],{radius:8,color:'#fff',weight:3,fillColor:'#c81e26',fillOpacity:1}).addTo(map).bindTooltip(c.n,{permanent:true,direction:i==1?'top':'bottom',className:'pin'}));
+C.flatMap(c=>c.pins||[]).forEach(p=>L_.circleMarker([p[1],p[2]],{radius:5,color:'#fff',weight:2,fillColor:'#14452a',fillOpacity:1}).addTo(map).bindTooltip(esc(p[0]),{className:'pin'}));
+let bo=null;
+$('bolt').onclick=e=>{if(bo){map.removeLayer(bo);bo=null}else{bo=wms('Lightning_2.5km_Density').setOpacity(.9).setZIndex(6);bo.addTo(map)}e.target.ariaPressed=!!bo};
+$('base').onclick=e=>{const s=e.target.ariaPressed!='true';map.removeLayer(bm[s?'m':'s']);bm[s?'s':'m'].addTo(map);e.target.ariaPressed=s};
+$('fit').onclick=both;$('src').onclick=e=>{const k=e.target.dataset.s;if(k)load(k)};
+$('scrub').oninput=e=>{stop();show(+e.target.value)};
+$('play').onclick=()=>{if(tm){stop();show(fi);return}if(!F.length)return;F.forEach(f=>map.hasLayer(f.l)||f.l.setOpacity(0).addTo(map));$('play').textContent='Pause';tm=setInterval(()=>show(fi+1),550);show(fi)};
+$('courses').onclick=e=>{const i=e.target.dataset.c;if(i==null)return;S.c=+i;save();if(W)times();draw();$('next').innerHTML='';$('arrive').textContent='Checking the radar over the course.';nowcast()};
+$('day').onchange=e=>{auto1=false;S.tee+=+e.target.value-S.day;S.day=+e.target.value;times();draw()};$('time').onchange=e=>{auto1=false;S.tee=+e.target.value;draw()};
+$('holes').onchange=e=>{S.holes=+e.target.value;save();draw()};$('ride').onchange=e=>{S.ride=e.target.value;save();draw()};
+$('best').onclick=e=>{const b=e.target.closest('button');if(b)pick(+b.dataset.t)};$('yd').oninput=$('dr').oninput=()=>dial();
+let last=0;const all=async()=>{last=now();load(cur);nowcast();await forecast();await alerts()};$('ref').onclick=all;
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&now()-last>600)all()});
+setInterval(()=>{if(!document.hidden&&!tm){load(cur);nowcast()}},360000);setInterval(()=>{if(!document.hidden){forecast().then(alerts)}},1800000);
+S.day=mid(now());days();times();if(!S.tee){S.day+=86400;$('day').value=S.day;times()}draw();dial();all();
+}</script>
+<script src="scene.js?v=1" defer></script></body></html>
