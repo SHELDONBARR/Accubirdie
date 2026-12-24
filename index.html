@@ -220,4 +220,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&now()-las
 setInterval(()=>{if(!document.hidden&&!tm){load(cur);nowcast()}},360000);setInterval(()=>{if(!document.hidden){forecast().then(alerts)}},1800000);
 S.day=mid(now());days();times();if(!S.tee){S.day+=86400;$('day').value=S.day;times()}draw();dial();all();
 }</script>
-<script src="scene.js?v=1" defer></script></body></html>
+<script src="scene.js?v=1" defer></script>
+<script>{// Browsers may keep an old copy for a while. Ask for the current version and reload once if this one is behind.
+const V='5';const check=()=>fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(t=>{t=t.trim();if(/^\d+$/.test(t)&&+t>+V&&new URLSearchParams(location.search).get('v')!==t)location.replace(location.pathname+'?v='+t)}).catch(()=>{});
+check();document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()})}</script></body></html>
