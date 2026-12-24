@@ -57,7 +57,7 @@ label{display:grid;gap:3px;font-size:14px;color:var(--mut)}a{color:inherit}
 <p class="mut" id="srcnote">RainViewer radar over satellite imagery. Loops the last two hours, updated about every 10 minutes.</p></section>
 
 <style>#wear .g{display:grid;grid-template-columns:minmax(130px,250px) minmax(0,1fr);gap:20px 32px;align-items:start}#man{width:100%;display:block}#wl{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0 32px}#wl li{border-top:1px solid var(--line);padding:11px 0}#wl span{color:var(--mut);font-size:14px;display:block}#wl b{font:700 22px/1.12 "Barlow Condensed","Arial Narrow",sans-serif;display:block}#wl i{font-style:normal;font-size:15px}#wt{font-size:18px}
-@media(max-width:620px){#wear .g{grid-template-columns:minmax(0,1fr)}#man{height:270px}}</style>
+@media(max-width:620px){#wear .g{grid-template-columns:minmax(0,1fr)}#man{height:310px}}</style>
 <section id="wear"><h2>What to wear</h2><p id="wt">Loading the weather for your round.</p><div class="g"><svg id="man" viewBox="0 0 240 330" role="img" aria-label="A golfer dressed for the forecast"></svg><ul id="wl"></ul></div><p class="mut" style="margin-top:14px" id="wn"></p></section>
 
 <style>#wind .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px;align-items:center}#dial{width:100%;max-width:290px;margin:auto;display:block}#wind input{width:100%;padding:0;accent-color:var(--fair)}</style>
@@ -128,7 +128,7 @@ const draw=()=>{const c=C[S.c];$('courses').innerHTML=C.map((x,i)=>`<button data
  $('mod').innerHTML=e.map(q=>`<div><span>${q.n}</span><i style="width:${q.r/x*100}%"></i><b>${q.r.toFixed(1)} mm</b></div>`).join('')}
  dial(r?r.h[0]:n)};
 // Clothing: built from the coldest feels-like, rain, gusts and ground for the chosen round
-const wear=(r,soak)=>{if(!r){$('wt').textContent='Pick a tee time to see what to wear.';$('wl').innerHTML=$('man').innerHTML=$('wn').textContent='';return}
+const wear=(r,soak)=>{if(!r){$('wt').textContent='Pick a tee time to see what to wear.';$('wl').innerHTML=$('man').innerHTML=$('wn').textContent='';window.teeKit=null;return}
  const cart=S.ride=='cart',lo=r.feel,hi=Math.max(...r.h.map(h=>h.feel)),t=lo+(cart?-2:1),snow=r.snow>0,wet=snow||r.rain>=.8,damp=!wet&&(r.rain>=.2||r.prob>=50),gust=r.gust,windy=gust>=30,mud=soak!=null&&soak>=15,b=t<3?0:t<8?1:t<14?2:t<20?3:4,mo=L(S.tee).getUTCMonth(),sunny=r.h.some(h=>h.code<=2),uv=mo>2&&mo<9&&sunny,brolly=wet&&!snow&&gust<35&&!r.storm;
  const it=[['Head',b<1?'Beanie that covers your ears':b<2?(wet?'Waterproof cap, beanie in the bag':'Beanie or warm cap'):wet||damp?'Waterproof cap':'Cap or visor',wet&&b>0?'The brim keeps rain off your face.':b<2?'You lose heat fast standing on the green.':'Keeps the sun out of your eyes.'],
  ['Base layer',['Thermal long-sleeve top','Thermal long-sleeve top','Long-sleeve or regular polo','Breathable polo','Light, breathable polo'][b],b<2?'Close-fitting and moisture-wicking. Skip cotton, it stays wet.':'Moisture-wicking fabric dries faster than cotton.'],
@@ -142,19 +142,8 @@ const wear=(r,soak)=>{if(!r){$('wt').textContent='Pick a tee time to see what to
  $('wt').textContent=(r.storm?'Thunder is possible, so plan to stay off the course. If it clears, dress ':'Dress ')+`for ${Math.round(lo)}° feels-like and ${sky}${windy?`, with gusts to ${Math.round(gust)} km/h`:''}.`+(hi-lo>=4?` It climbs to about ${Math.round(hi)}°, so wear layers you can take off.`:'');
  $('wl').innerHTML=it.map(x=>`<li><span>${x[0]}</span><b>${esc(x[1])}</b><i>${esc(x[2])}</i></li>`).join('');
  $('wn').textContent=(cart?'Set for riding. You cool down faster in a cart, so this is a little warmer than for walking.':'Set for walking. If you ride, go a layer warmer.')+' General advice, so adjust for how you feel the cold.';
- const sk='#d9a27c',ou=wet?'#1f6fb2':windy||b<1?'#2b3f55':b<2?'#3b6b4a':b<3?'#c4313a':'#f4f4ef',dk=wet?'#17568b':windy||b<1?'#1c2c3d':b<2?'#2b5137':b<3?'#9c2229':'#d9dcd2',sl=!(b>2&&!wet&&!windy),lg=wet?'#22384c':b<1?'#3a3f45':b<3?'#7b6a4f':'#a8936c',sh=b>3&&!wet,gl=wet?'#15202b':b<2?'#7a1e24':'#fff';
- $('man').innerHTML=`<ellipse cx="120" cy="312" rx="92" ry="12" fill="#7cc576"/><ellipse cx="124" cy="311" rx="46" ry="5" fill="#4f9f4c"/>
- ${brolly?`<path d="M176 34V176" stroke="#5b4330" stroke-width="4"/><path d="M84 66C92 14 146 -4 178 8C214 14 238 44 238 74C226 62 210 62 200 72C190 60 170 58 158 68C146 56 128 56 118 68C108 58 94 58 84 66Z" fill="#c81e26"/><path d="M118 68C122 38 146 14 178 8C164 26 158 46 158 68C146 56 128 56 118 68Z" fill="#fff"/>`:''}
- <path d="M60 176L38 304q-1 8 9 8h10" fill="none" stroke="#9aa5ab" stroke-width="4" stroke-linecap="round"/><path d="M63 158L57 192" stroke="#222" stroke-width="7" stroke-linecap="round"/>
- ${sh?`<path d="M100 240V300M140 240V300" stroke="${sk}" stroke-width="17"/><path d="M88 184H152L156 248H126L120 214L114 248H84Z" fill="${lg}"/>`:`<path d="M88 184H152L155 302H129L120 218L111 302H85Z" fill="${lg}"/><path d="M120 218L129 302H141L128 200Z" fill="#0002"/>`}
- <path d="M82 300h30v11H74q0-9 8-11ZM128 300h30q8 2 8 11h-38Z" fill="${wet||mud||damp||b<2?'#2a2f33':'#fff'}"/><path d="M74 311h38v3H74ZM128 311h38v3h-38Z" fill="#889"/>
- <path d="M90 108Q120 96 150 108L156 192Q120 202 84 192Z" fill="${ou}"/><path d="M134 104L150 108L156 192Q146 196 134 197Z" fill="${dk}"/>${b<3||wet||windy?`<path d="M120 104V198" stroke="#fff" stroke-width="2" opacity=".75"/>`:''}
- <path d="M94 114Q74 136 64 166" fill="none" stroke="${sl?ou:sk}" stroke-width="19" stroke-linecap="round"/><path d="${brolly?'M146 114Q168 128 174 152':'M146 114Q166 138 166 172'}" fill="none" stroke="${sl?dk:sk}" stroke-width="19" stroke-linecap="round"/>${sl?'':`<path d="M94 114L83 131M146 114L157 131" stroke="${ou}" stroke-width="22" stroke-linecap="round"/>`}
- <circle cx="62" cy="172" r="10" fill="${gl}" stroke="#0003"/><circle cx="${brolly?176:166}" cy="${brolly?158:180}" r="10" fill="${wet||b<2?gl:sk}" stroke="#0003"/>
- <path d="M110 84h20v20q-10 8-20 0Z" fill="${sk}"/>${b<2||wet?`<path d="M100 96Q120 88 140 96L142 110Q120 118 98 110Z" fill="${dk}"/>`:`<path d="M106 101L120 112L134 101L130 96H110Z" fill="#fff"/>`}
- <ellipse cx="120" cy="66" rx="22" ry="26" fill="${sk}"/><circle cx="112" cy="68" r="2.2" fill="#222"/><circle cx="128" cy="68" r="2.2" fill="#222"/><path d="M112 79q8 6 16 0" fill="none" stroke="#7a3f2a" stroke-width="2.4" stroke-linecap="round"/>
- ${b<1||b<2&&!wet?`<path d="M96 54Q94 24 120 24Q146 24 144 54Z" fill="#c81e26"/><path d="M94 47h52v12H94Z" fill="#fff" stroke="#0002"/><circle cx="120" cy="22" r="7" fill="#fff" stroke="#0002"/>`:`<path d="M97 58Q96 36 120 36Q144 36 143 58Z" fill="${wet||damp?'#22384c':'#fff'}" stroke="#0002"/><path d="M95 57Q120 49 145 57Q150 64 143 64Q120 56 97 64Q90 64 95 57Z" fill="${wet||damp?'#15263a':'#e4e6de'}"/>`}
- ${snow||wet?[...Array(16)].map((_,i)=>{const x=(i*67+9)%236,y=(i*89+16)%270;return brolly&&x>84&&y>40&&y<230?'':snow?`<circle cx="${x}" cy="${y}" r="3" fill="#8fc3ea"/>`:`<path d="M${x} ${y}l-3 11" stroke="#4d9bd6" stroke-width="2.4" stroke-linecap="round"/>`}).join(''):b>2&&sunny?`<circle cx="208" cy="34" r="17" fill="#f2b632"/>`:''}`;
+ const cold=b<1,O=wet?['#f2b134','#cf8d17']:windy||cold?['#2f7f86','#215e64']:b<2?['#e2572f','#b83f1d']:b<3?['#d9486a','#ad3150']:['#ffffff','#d5ddd8'],G_=wet?['#34525f','#263f4a']:b<1?['#4a5560','#37414a']:b<3?['#8a6f4e','#6d5639']:['#f0c24b','#cf9f2b'];
+ window.teeKit={top:O[0],top2:O[1],legs:G_[0],legs2:G_[1],shorts:b>3&&!wet,sleeves:!(b>2&&!wet&&!windy),hat:cold||b<2&&!wet?'beanie':'cap',hatC:wet||damp?'#34525f':b<2?'#d9486a':'#e2572f',glove:wet?'#22333c':b<2?'#7a2f45':'#ffffff',both:wet||b<2,shoe:wet||mud||damp||b<2?'#2b3438':'#ffffff',collar:b<3||wet||windy?'zip':'polo',brolly,wet,snow};dispatchEvent(new Event('teekit'));
  $('man').setAttribute('aria-label','A golfer dressed for the round: '+it.slice(0,7).map(x=>x[1]).join(', '))};
 let dh=null;const dial=h=>{if(h)dh=h;const y=+$('yd').value,b=+$('dr').value;$('ydo').textContent=y+' yards';$('dro').textContent=comp(b)+', '+b+'°';if(!dh)return;
  const mph=dh.wind*.6214,a=(dh.dir-b)*Math.PI/180,hd=mph*Math.cos(a),x=mph*Math.sin(a),p=y*(1+(hd>0?hd*.01:hd*.005))+(70-(dh.temp*1.8+32))/10*2*y/200,ar=(d,r1,r2,col,w,m)=>{const q=d*Math.PI/180,s=Math.sin(q),k=-Math.cos(q);return`<path d="M${120+s*r1} ${120+k*r1}L${120+s*r2} ${120+k*r2}" stroke="${col}" stroke-width="${w}" marker-end="url(#${m})"/>`};
@@ -219,7 +208,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&now()-las
 setInterval(()=>{if(!document.hidden){load();nowcast()}},300000);setInterval(()=>{if(!document.hidden){forecast().then(alerts)}},1800000);
 S.day=mid(now());days();times();if(!S.tee){S.day+=86400;$('day').value=S.day;times()}draw();dial();all();
 }</script>
-<script src="scene.js?v=1" defer></script>
+<script src="golfer.js?v=7" defer></script>
 <script>{// Browsers may keep an old copy for a while. Ask for the current version and reload once if this one is behind.
-const V='6';const check=()=>fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(t=>{t=t.trim();if(/^\d+$/.test(t)&&+t>+V&&new URLSearchParams(location.search).get('v')!==t)location.replace(location.pathname+'?v='+t)}).catch(()=>{});
+const V='7';const check=()=>fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(t=>{t=t.trim();if(/^\d+$/.test(t)&&+t>+V&&new URLSearchParams(location.search).get('v')!==t)location.replace(location.pathname+'?v='+t)}).catch(()=>{});
 check();document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()})}</script></body></html>
