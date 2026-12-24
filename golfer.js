@@ -1,5 +1,5 @@
 /* Accubirdie's golfer: one original flat-art character, drawn by one rig.
-   Opening scene: swings and hits toward the flag in the forecast weather. What to wear: stands in the day's outfit.
+   Opening scene: reads the line, putts and celebrates in the forecast weather. What to wear: stands in the day's outfit.
    Reads window.teeWx (weather at the tee time) and window.teeKit (clothes), both set by index.html. */
 (() => {
 const NS = 'http://www.w3.org/2000/svg', INK = '#13201a', SKIN = '#b06f49', SKIN2 = '#8f5636', HAIR = '#2a1c18';
@@ -68,33 +68,36 @@ class Fig {
     const r = p.a * Math.PI / 180, dx = Math.sin(r), dy = Math.cos(r), g = p.grip || h1, len = p.len || 112, e = [g[0] + dx * len, g[1] + dy * len];
     set(this.kk, { d: `M${f(h1[0] - 3)} ${f(h1[1] + 1)}l6 2M${f(h2[0] - 3)} ${f(h2[1] + 1)}l6 2` });
     set(this.cl, { d: `M${f(g[0])} ${f(g[1])}L${f(e[0])} ${f(e[1])}` }); set(this.gr, { d: `M${f(g[0] - dx * 12)} ${f(g[1] - dy * 12)}L${f(g[0] + dx * 18)} ${f(g[1] + dy * 18)}` });
-    const nx = dy, ny = -dx, fl = p.flip || 1; set(this.ch, { d: `M${f(e[0] - dx * 7)} ${f(e[1] - dy * 7)}L${f(e[0] + nx * 22 * fl - dx * 3)} ${f(e[1] + ny * 22 * fl - dy * 3)}Q${f(e[0] + nx * 27 * fl + dx * 8)} ${f(e[1] + ny * 27 * fl + dy * 8)} ${f(e[0] + nx * 15 * fl + dx * 9)} ${f(e[1] + ny * 15 * fl + dy * 9)}L${f(e[0] - nx * 4 * fl + dx * 7)} ${f(e[1] - ny * 4 * fl + dy * 7)}Z` });
+    const nx = dy, ny = -dx, fl = p.flip || 1; if (this.putter) set(this.ch, { d: `M${f(e[0] - nx * 9 - dx * 5)} ${f(e[1] - ny * 9 - dy * 5)}L${f(e[0] + nx * 21 - dx * 5)} ${f(e[1] + ny * 21 - dy * 5)}L${f(e[0] + nx * 21 + dx * 6)} ${f(e[1] + ny * 21 + dy * 6)}L${f(e[0] - nx * 9 + dx * 6)} ${f(e[1] - ny * 9 + dy * 6)}Z` }); else set(this.ch, { d: `M${f(e[0] - dx * 7)} ${f(e[1] - dy * 7)}L${f(e[0] + nx * 22 * fl - dx * 3)} ${f(e[1] + ny * 22 * fl - dy * 3)}Q${f(e[0] + nx * 27 * fl + dx * 8)} ${f(e[1] + ny * 27 * fl + dy * 8)} ${f(e[0] + nx * 15 * fl + dx * 9)} ${f(e[1] + ny * 15 * fl + dy * 9)}L${f(e[0] - nx * 4 * fl + dx * 7)} ${f(e[1] - ny * 4 * fl + dy * 7)}Z` });
     if (k.brolly && this.stand) this.br.setAttribute('transform', `translate(${f(h2[0])} ${f(h2[1])}) rotate(${f(p.sway || 0)})`);
     return e;
   }
 }
 
-/* Swing, as key poses: time, hands, club angle, hip, chest, head, turn, tilt, look x and y, heel */
+/* The putt, as key poses: time, hand 1 x y, hand 2 x y, elbow bends, club angle, hip x y, chest x y, head x y, turn, tilt, look x y, heel */
 const K = [
-  [0, 203, 199, 3, 200, 204, 196, 130, 194, 82, 0, 0, 0, .9, 0], [.75, 203, 199, 3, 200, 204, 196, 130, 194, 82, 0, 0, 0, .9, 0],
-  [1.2, 130, 172, -88, 197, 204, 193, 130, 192, 82, -.6, -2, .1, .9, 0], [1.72, 128, 92, -238, 195, 204, 192, 129, 190, 83, -1, -7, .3, .9, 0], [1.9, 127, 90, -244, 197, 204, 192, 129, 190, 83, -1, -7, .3, .9, 0],
-  [2.08, 136, 156, -122, 208, 204, 195, 132, 190, 84, -.5, 0, .2, .9, 0], [2.2, 206, 199, 3, 214, 203, 199, 132, 191, 84, .1, 4, .1, .9, .2], [2.34, 278, 156, 92, 218, 202, 207, 130, 196, 83, .7, 5, .4, .6, .6],
-  [2.7, 264, 84, 222, 223, 199, 220, 124, 222, 75, 1, 6, 1, -.3, 1], [2.95, 260, 82, 232, 223, 199, 221, 123, 224, 74, 1, 6, 1, -.4, 1], [5.6, 260, 84, 230, 223, 200, 221, 124, 224, 75, 1, 6, 1, -.2, 1], [6.5, 203, 199, 3, 200, 204, 196, 130, 194, 82, 0, 0, 0, .9, 0]];
-const LOOP = 7, HIT = 2.2;
-const swing = t => { let i = 0; while (i < K.length - 2 && t >= K[i + 1][0]) i++; const A = K[i], B = K[i + 1], raw = sat((t - A[0]) / (B[0] - A[0])), k = t > 1.9 && t < 2.34 ? raw : ease(raw), v = A.map((x, j) => mix(x, B[j], k)), h = [v[1], v[2]]; return { h1: [h[0] - 3, h[1] - 4], h2: [h[0] + 3, h[1] + 6], grip: h, a: v[3], hip: [v[4], v[5]], chest: [v[6], v[7]], head: [v[8], v[9]], turn: v[10], tilt: v[11], look: [v[12], v[13]], heel: v[14], nod: v[10] * 5 }; };
+  [0, 134, 200, 226, 71, 1, 1, -5, 203, 203, 203, 128, 206, 78, .3, 2, 1, .1, 0], [1.8, 132, 200, 230, 70, 1, 1, -6, 206, 203, 210, 128, 215, 79, .45, 3, 1, .2, 0],
+  [2.6, 205, 200, 211, 210, 1, -1, 6, 199, 203, 199, 139, 206, 93, .05, 0, .2, 1, 0], [3, 205, 200, 211, 210, 1, -1, 6, 199, 203, 199, 139, 207, 92, .1, 0, 1, .4, 0], [3.5, 205, 200, 211, 210, 1, -1, 6, 199, 203, 199, 139, 206, 93, .05, 0, .2, 1, 0], [3.8, 205, 200, 211, 210, 1, -1, 6, 199, 203, 199, 139, 206, 93, .05, 0, .2, 1, 0],
+  [4.35, 190, 198, 196, 208, 1, -1, -16, 199, 203, 197, 139, 205, 93, -.1, -2, .2, 1, 0], [4.65, 206, 200, 212, 210, 1, -1, 7, 199, 203, 199, 139, 206, 93, .05, 0, .2, 1, 0], [4.95, 223, 197, 229, 207, 1, -1, 27, 201, 203, 202, 138, 207, 92, .2, 2, .5, .8, 0],
+  [5.4, 223, 196, 229, 206, 1, -1, 25, 203, 203, 206, 134, 214, 84, .4, 2, 1, .4, .1], [6.5, 214, 188, 222, 198, 1, -1, 16, 214, 201, 224, 131, 238, 84, .7, 9, 1, .5, .7], [6.9, 208, 184, 216, 194, 1, -1, 10, 212, 201, 220, 130, 232, 82, .6, 8, 1, .6, .5],
+  [7.2, 138, 46, 266, 50, -1, 1, 176, 202, 197, 202, 121, 203, 70, 0, 0, .3, -.4, 0], [9.1, 140, 50, 268, 54, -1, 1, 172, 202, 199, 202, 123, 203, 72, 0, 0, .1, -.3, 0], [10, 134, 200, 226, 71, 1, 1, -5, 203, 203, 203, 128, 206, 78, .3, 2, 1, .1, 0]];
+const LOOP = 10, HIT = 4.65, ROLL = 2.25, IN = HIT + ROLL, STILL = 5.6;
+const putt = t => { let i = 0; while (i < K.length - 2 && t >= K[i + 1][0]) i++; const A = K[i], B = K[i + 1], raw = sat((t - A[0]) / (B[0] - A[0])), k = t > 4.35 && t < 4.95 ? raw : ease(raw), v = A.map((x, j) => mix(x, B[j], k)), up = t > 7.2 && t < 9.1 ? Math.sin((t - 7.2) * 11) * 5 : 0;
+  return { h1: [v[1], v[2] + up], h2: [v[3], v[4] - up], e1: v[5] || .01, e2: v[6] || .01, a: v[7] + up, hip: [v[8], v[9]], chest: [v[10], v[11]], head: [v[12], v[13]], turn: v[14], tilt: v[15], look: [v[16], v[17]], heel: v[18], nod: v[14] * 9 }; };
+const jump = t => t < 7.05 || t > 8.75 ? 0 : Math.abs(Math.sin((t - 7.05) / .85 * Math.PI)) * (t < 7.9 ? 30 : 17);
 
 /* Opening scene */
 const hero = document.getElementById('hero'), old = document.getElementById('hole'), man = document.getElementById('man');
 let sc = null, wf = null;
 const wx = () => Object.assign({ wind: 10, gust: 14, dir: 100, rain: 0, snow: 0, code: 2, rise: 0, set: 1, t: .5, course: 0, label: '' }, window.teeWx || {});
 const scene = () => {
-  const s = el('svg', { id: 'swing', role: 'img', 'aria-label': 'An illustrated golfer swinging in the weather forecast for your tee time', preserveAspectRatio: 'xMidYMax slice' });
+  const s = el('svg', { id: 'swing', role: 'img', 'aria-label': 'An illustrated golfer holing a putt in the weather forecast for your tee time', preserveAspectRatio: 'xMidYMax slice' });
   s.style.cssText = 'display:block;width:100vw;margin-left:calc(50% - 50vw);height:clamp(320px,46vh,440px)'; old.after(s); old.style.display = 'none';
   const G = n => el('g', { id: n }, s), o = { s, W: 0 };
-  o.sun = el('circle', { r: 54 }, s); o.cl = G('g-cloud'); o.b1 = el('path', { fill: '#1d5b4a' }, s); o.b2 = el('path', { fill: '#2b7d52' }, s); o.tr = el('path', { fill: '#174a3c' }, s); o.gn = el('ellipse', { rx: 62, ry: 9, fill: '#a5d86a' }, s);
-  o.pole = el('path', { stroke: '#fff4dc', 'stroke-width': 3.500 }, s); o.fl = el('path', { fill: '#e2572f' }, s); o.b3 = el('path', { fill: '#5cb050' }, s); o.st = el('path', { fill: 'none', stroke: '#3f8f3f', 'stroke-width': 5, 'stroke-linecap': 'round' }, s);
-  o.trail = el('path', { fill: 'none', stroke: '#fff4dc', 'stroke-width': 5, 'stroke-linecap': 'round', opacity: .9 }, s); o.arc = el('path', { fill: 'none', stroke: '#ffffff', 'stroke-width': 9, 'stroke-linecap': 'round', opacity: 0 }, s);
-  o.sh = el('ellipse', { rx: 104, ry: 9, fill: '#3f8f3f' }, s); o.fg = el('g', {}, s); o.fig = new Fig(o.fg); o.ball = el('circle', { r: 7, fill: '#ffffff', stroke: INK, 'stroke-width': 2 }, s); o.div = el('path', { fill: '#2b7d52' }, s); o.wet = G('g-wet');
+  o.sun = el('circle', { r: 54 }, s); o.cl = G('g-cloud'); o.b1 = el('path', { fill: '#1d5b4a' }, s); o.b2 = el('path', { fill: '#2b7d52' }, s); o.tr = el('path', { fill: '#174a3c' }, s); o.b3 = el('path', { fill: '#5cb050' }, s); o.st = el('path', { fill: 'none', stroke: '#3f8f3f', 'stroke-width': 5, 'stroke-linecap': 'round' }, s);
+  o.gn = el('path', { fill: '#86cc5c' }, s); o.gs = el('path', { fill: 'none', stroke: '#78bf52', 'stroke-width': 13 }, s); o.trail = el('path', { fill: 'none', stroke: '#c9efa0', 'stroke-width': 5, 'stroke-linecap': 'round' }, s);
+  o.cup = el('ellipse', { rx: 17, ry: 5.500, fill: INK }, s); o.pole = el('path', { stroke: '#fff4dc', 'stroke-width': 5, 'stroke-linecap': 'round' }, s); o.fl = el('path', { fill: '#e2572f' }, s); o.pop = el('path', { fill: 'none', stroke: '#fff4dc', 'stroke-width': 5, 'stroke-linecap': 'round' }, s);
+  o.sh = el('ellipse', { rx: 104, ry: 9, fill: '#3f8f3f' }, s); o.fg = el('g', {}, s); o.fig = new Fig(o.fg); o.fig.putter = true; o.ball = el('circle', { r: 7, fill: '#ffffff', stroke: INK, 'stroke-width': 2 }, s); o.div = el('path', { fill: '#2b7d52' }, s); o.wet = G('g-wet');
   return o;
 };
 const blob = (x, y, w) => `M${f(x - w * .5)} ${f(y)}a${f(w * .14)} ${f(w * .14)} 0 0 1 ${f(w * .08)} ${f(-w * .26)}a${f(w * .2)} ${f(w * .2)} 0 0 1 ${f(w * .37)} ${f(-w * .1)}a${f(w * .17)} ${f(w * .17)} 0 0 1 ${f(w * .33)} ${f(w * .08)}a${f(w * .14)} ${f(w * .14)} 0 0 1 ${f(w * .14)} ${f(w * .28)}Z`;
@@ -103,23 +106,23 @@ const lay = () => {
   const o = sc, w = wx(), b = o.s.getBoundingClientRect(); if (!b.width) return; const W = o.W = Math.max(330, 380 * b.width / b.height); set(o.s, { viewBox: `0 0 ${f(W)} 380` });
   const fr = sat((w.t - w.rise) / (w.set - w.rise || 1)), low = Math.sin(Math.PI * fr) < .42, wet = w.rain > .05 || w.snow > 0, dull = wet || w.code >= 3, C = w.snow > 0 ? '#5b7288' : wet ? '#40607a' : low && !dull ? '#a9432c' : dull ? '#3f6f80' : low ? '#8c4a52' : '#17699c';
   hero.style.background = C; o.s.style.background = C; o.dull = dull; o.wetOn = wet; o.snow = w.snow > 0; o.wind = Math.sin((w.dir + 180) * Math.PI / 180) >= 0 ? 1 : -1; o.pow = sat(Math.max(w.gust, w.wind) / 45); o.fx = W * (W < 480 ? .36 : .34) - 200;
-  const hx = o.hx = W * (W < 480 ? .85 : .78), hy = o.hy = 246, r = w.course == 1 ? 34 : w.course == 2 ? 10 : 18;
+  const hx = o.hx = W * (W < 480 ? .86 : .74), hy = o.hy = 331, r = w.course == 1 ? 34 : w.course == 2 ? 10 : 18;
   set(o.sun, { cx: f(mix(W * .3, W * .92, fr)), cy: f(118 - Math.sin(Math.PI * fr) * 56), fill: low ? '#f7b23b' : '#ffd15c' }); o.sun.style.display = dull ? 'none' : '';
   set(o.b1, { d: `M0 ${232 - r}Q${f(W * .2)} ${182 - r} ${f(W * .44)} ${222 - r}T${f(W)} ${196 - r}V380H0Z` }); set(o.b2, { d: `M0 262Q${f(W * .3)} 232 ${f(W * .6)} 250T${f(W)} 240V380H0Z` }); set(o.b3, { d: `M0 296Q${f(W * .4)} 270 ${f(W)} 292V380H0Z` });
-  let tr = ''; for (let x = 16, i = 0; x < W; x += 34 + (i * 37 % 29), i++) if (Math.abs(x - hx) > 40) { const h = 34 + (i * 53 % 26); tr += `M${x} ${254 - h}L${x + 15} 258H${x - 15}Z`; } set(o.tr, { d: tr });
-  set(o.gn, { cx: f(hx), cy: hy + 6 }); set(o.pole, { d: `M${f(hx)} ${hy + 5}V${hy - 66}` }); set(o.st, { d: `M${f(W * .08)} 350h26M${f(W * .62)} 334h34M${f(W * .8)} 356h22M${f(W * .46)} 366h18` });
+  let tr = ''; for (let x = 16, i = 0; x < W; x += 34 + (i * 37 % 29), i++) { const h = 34 + (i * 53 % 26); tr += `M${x} ${254 - h}L${x + 15} 258H${x - 15}Z`; } set(o.tr, { d: tr });
+  set(o.gn, { d: `M${f(-20)} 338Q${f(W * .1)} 314 ${f(W * .42)} 312T${f(W + 20)} 309V380H-20Z` }); set(o.gs, { d: `M-10 372Q${f(W * .5)} 356 ${f(W + 10)} 362M-10 348Q${f(W * .5)} 330 ${f(W + 10)} 334` }); set(o.cup, { cx: f(hx), cy: hy }); set(o.pole, { d: `M${f(hx)} ${hy}V${hy - 158}` }); set(o.st, { d: `M${f(W * .62)} 299h30M${f(W * .9)} 296h20` });
   o.fg.setAttribute('transform', `translate(${f(o.fx)} 26)`); set(o.sh, { cx: f(o.fx + 204), cy: 345 }); set(o.div, { d: '' });
   o.cl.textContent = ''; o.c = [...Array(dull ? 6 : 3)].map((_, i) => { const n = 90 + i * 47 % 80; return { e: el('path', { d: blob(0, 0, n), fill: dull ? (i & 1 ? '#c3ced3' : '#8fa3ae') : '#fff4dc' }, o.cl), x: (i * 211 + 60) % (W + 200) - 100, y: 40 + i * 43 % 88, v: 4 + i % 3 * 3 }; });
   o.wet.textContent = ''; const n = o.snow ? 46 : wet ? Math.round(mix(26, 74, sat(w.rain / 2.5))) : 0; o.d = [...Array(n)].map((_, i) => ({ e: o.snow ? el('circle', { r: 3 + i % 3, fill: '#fff' }, o.wet) : el('path', { d: `M0 0l${f(-o.wind * (3 + o.pow * 12))} -22`, stroke: i % 3 ? '#cfe6f3' : '#ffffff', 'stroke-width': 3.500, 'stroke-linecap': 'round' }, o.wet), x: Rn(i, 12.99) * (W + 80) - 40, y: Rn(i, 78.23) * 400, v: (o.snow ? 38 : 420) * (1 + i % 5 * .09) }));
 };
-const ballAt = (u, o) => { const a = [o.fx + 224, 340], b = [o.hx - 13, o.hy + 3], k = sat(u); return [mix(a[0], b[0], k), mix(a[1], b[1], k) - 4 * 235 * k * (1 - k) * (1 - k * .15)]; };
+const ballAt = (u, o) => { const k = 1 - Math.pow(1 - sat(u), 1.7); return [mix(o.fx + 226, o.hx, k), mix(347, o.hy, k) + Math.sin(k * Math.PI) * 11]; };
 const drawHero = T => {
-  const o = sc; if (!o || !o.W) return; const t = T % LOOP; o.fig.pose(swing(t));
-  const u = (t - HIT) / 1.9, B = t < HIT ? [o.fx + 224, 340] : ballAt(u, o); if (t > HIT + 1.9) { const v = sat((t - HIT - 1.9) / .9); B[0] = mix(o.hx - 13, o.hx - 3, ease(v)); B[1] = o.hy + 3 - Math.abs(Math.sin(v * 7)) * 12 * (1 - v); }
-  set(o.ball, { cx: f(B[0]), cy: f(B[1]), r: f(t < HIT ? 7 : mix(7, 3.500, sat(u))), 'stroke-width': t < HIT ? 2 : 1 }); o.ball.style.opacity = t > 6.3 ? 0 : 1; if (t > 6.75) { set(o.ball, { cx: f(o.fx + 224), cy: 340, r: 7 }); o.ball.style.opacity = 1; }
-  if (t > HIT && u < 1.35) { let d = ''; for (let i = 0; i <= 22; i++) { const p = ballAt(mix(Math.max(0, u - .55), Math.min(1, u), i / 22), o); d += (i ? 'L' : 'M') + f(p[0]) + ' ' + f(p[1]); } set(o.trail, { d, opacity: f(.9 * sat((1.35 - u) / .35)) }); } else set(o.trail, { d: '' });
-  if (t > 1.95 && t < 2.6) { let d = ''; const e = Math.min(t, 2.45); for (let i = 0; i <= 12; i++) { const p = swing(Math.max(1.9, e - .16 + i * .16 / 12)), r = p.a * Math.PI / 180; d += (i ? 'L' : 'M') + f(o.fx + p.grip[0] + Math.sin(r) * 112) + ' ' + f(26 + p.grip[1] + Math.cos(r) * 112); } set(o.arc, { d, opacity: f(.55 * sat((2.6 - t) / .2)) }); } else set(o.arc, { opacity: 0 });
-  const L = mix(16, 40, sat(o.pow * 1.6)), dr = (1 - sat(o.pow * 1.6)) * 18, wv = Math.sin(T * (4 + o.pow * 8)) * 4, q = o.hx, y = o.hy - 66, s = o.wind; set(o.fl, { d: `M${f(q)} ${y}Q${f(q + s * L * .5)} ${f(y + wv - 2)} ${f(q + s * L)} ${f(y + 11 + dr - wv)}Q${f(q + s * L * .5)} ${f(y + 19 + dr * .6 + wv)} ${f(q)} ${y + 25}Z` });
+  const o = sc; if (!o || !o.W) return; const t = T % LOOP, j = jump(t); o.fig.pose(putt(t)); o.fg.setAttribute('transform', `translate(${f(o.fx)} ${f(26 - j)})`); set(o.sh, { rx: f(104 - j * 1.2), cy: 345 });
+  const u = (t - HIT) / ROLL, B = ballAt(u, o), drop = sat((t - IN) / .16), back = t > 9.500; if (back) { B[0] = o.fx + 226; B[1] = 347; }
+  set(o.ball, { cx: f(B[0]), cy: f(B[1] + (back ? 0 : drop * 6)), r: f(back ? 7 : mix(7, 6, sat(u)) * (1 - drop)) }); o.ball.style.opacity = back ? sat((t - 9.500) / .3) : drop >= 1 ? 0 : 1;
+  if (u > 0 && t < IN + 1.2) { let d = ''; for (let i = 0; i <= 18; i++) { const p = ballAt(Math.min(1, u) * i / 18, o); d += (i ? 'L' : 'M') + f(p[0]) + ' ' + f(p[1]); } set(o.trail, { d, opacity: f(.85 * sat((IN + 1.2 - t) / .8)) }); } else set(o.trail, { d: '' });
+  const v = (t - IN - .05) / .55; if (v > 0 && v < 1) { let d = ''; for (const a of [-155, -122, -90, -58, -25]) { const q = a * Math.PI / 180, r1 = 16 + ease(v) * 30, r2 = r1 + 17 * (1 - v); d += `M${f(o.hx + Math.cos(q) * r1)} ${f(o.hy - 4 + Math.sin(q) * r1)}L${f(o.hx + Math.cos(q) * r2)} ${f(o.hy - 4 + Math.sin(q) * r2)}`; } set(o.pop, { d, opacity: f(1 - v * v) }); } else set(o.pop, { d: '' });
+  const L = mix(28, 66, sat(o.pow * 1.6)), dr = (1 - sat(o.pow * 1.6)) * 30, wv = Math.sin(T * (4 + o.pow * 8)) * 6, q = o.hx, y = o.hy - 156, s = o.wind; set(o.fl, { d: `M${f(q)} ${y}Q${f(q + s * L * .5)} ${f(y + wv - 2)} ${f(q + s * L)} ${f(y + 19 + dr - wv)}Q${f(q + s * L * .5)} ${f(y + 33 + dr * .6 + wv)} ${f(q)} ${y + 42}Z` });
   o.c.forEach(c => { const span = o.W + 220; let x = (c.x + 110 + T * s * c.v * (1 + o.pow * 5)) % span; if (x < 0) x += span; c.e.setAttribute('transform', `translate(${f(x - 110)} ${c.y})`); });
   o.d.forEach((p, i) => { const y = (p.y + T * p.v) % 410 - 10, sp = o.W + 80; let x = (p.x + s * y * (o.snow ? .15 : .1 + o.pow * .45) + (o.snow ? Math.sin(T * 1.4 + i) * 10 : 0) + 40) % sp; if (x < 0) x += sp; p.e.setAttribute('transform', `translate(${f(x - 40)} ${f(y)})`); });
 };
@@ -139,10 +142,10 @@ const drawWear = T => {
 try { sc = scene(); } catch { document.getElementById('swing')?.remove(); if (old) old.style.display = ''; sc = null; }
 if (!sc) return;
 const vis = { hero: true, man: false }; let id = 0, T = 0, last = 0;
-const paint = () => { if (vis.hero) drawHero(still ? 3.2 : T); if (vis.man) drawWear(still ? 0 : T); };
+const paint = () => { if (vis.hero) drawHero(still ? STILL : T); if (vis.man) drawWear(still ? 0 : T); };
 const loop = n => { id = 0; if (document.hidden || !(vis.hero || vis.man)) { last = 0; return; } T += last ? Math.min(.05, (n - last) / 1000) : 0; last = n; paint(); id = requestAnimationFrame(loop); };
 const wake = () => { if (still) return paint(); if (!id) { last = 0; id = requestAnimationFrame(loop); } };
-const kit = () => { if (window.teeKit) sc.fig.dress(Object.assign({}, window.teeKit)); wear(); drawWear(T); }, weather = () => { lay(); drawHero(still ? 3.2 : T); };
+const kit = () => { if (window.teeKit) sc.fig.dress(Object.assign({}, window.teeKit)); wear(); drawWear(T); }, weather = () => { lay(); drawHero(still ? STILL : T); };
 const io = new IntersectionObserver(es => { es.forEach(e => vis[e.target == man ? 'man' : 'hero'] = e.isIntersecting); wake(); }); io.observe(sc.s); if (man) io.observe(man);
 addEventListener('teewx', weather); addEventListener('teekit', kit); document.addEventListener('visibilitychange', wake); const ro = new ResizeObserver(weather); ro.observe(sc.s);
 weather(); kit(); wake(); window.teeDraw = t => { drawHero(t); drawWear(t); };
