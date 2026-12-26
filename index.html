@@ -23,7 +23,7 @@ label{display:grid;gap:3px;font-size:14px;color:var(--mut)}a{color:inherit}
 
 <style>
 #hero{background:var(--fair);color:#fff;padding-bottom:0;position:relative;overflow:hidden}#hole{height:clamp(330px,48vh,460px)}
-#hero button{background:transparent;color:#fff;border-color:#ffffff80;flex:1 1 100px;padding:4px 8px;line-height:1.1}#hero button[aria-pressed=true]{background:#fff;color:#14452a;border-color:#fff}
+#hero button{background:transparent;color:#fff;border-color:#ffffff80;flex:1 1 100px;padding:4px 8px;line-height:1.1}#hero button small{display:block;font:13px/1.3 Barlow,sans-serif;margin-top:2px}#hero button[aria-pressed=true]{background:#fff;color:#14452a;border-color:#fff}
 #why{font-size:17px;margin-top:10px;min-height:52px}
 #now{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}#now b{font:700 27px/1 "Barlow Condensed","Arial Narrow",sans-serif;display:block}#now span{font-size:13px}
 #msg{background:var(--sand);padding:12px max(16px,calc(50vw - 540px));font-weight:500}#msg:empty{display:none}
@@ -37,7 +37,7 @@ label{display:grid;gap:3px;font-size:14px;color:var(--mut)}a{color:inherit}
 <label>Day<select id="day"></select></label><label>Tee time<select id="time"></select></label>
 <label>Holes<select id="holes"><option value="18">18 holes</option><option value="9">9 holes</option></select></label>
 <label>Getting around<select id="ride"><option value="walk">Walking</option><option value="cart">Cart</option></select></label></div>
-<div class="kv" id="round"></div><p id="ground"></p>
+<div class="kv" id="round"></div><p id="elev"></p><p id="ground"></p>
 <h2 style="font-size:23px;margin-top:20px">Best tee times ahead</h2><div class="row" id="best"></div></section>
 
 <style>#map{height:min(62vh,480px);margin:0 calc(50% - 50vw);background:#dfe7e0;isolation:isolate}#bar{display:flex;gap:10px;align-items:center;margin:12px 0}#bar input{flex:1;padding:0;accent-color:var(--fair)}#stamp{min-width:112px;font-weight:600;font-size:15px}
@@ -61,12 +61,13 @@ label{display:grid;gap:3px;font-size:14px;color:var(--mut)}a{color:inherit}
 
 <style>#aw{display:inline-flex;align-items:center;min-height:44px;font-weight:600}</style>
 <section id="about"><button id="ref">Refresh now</button>
-<p class="mut" style="margin-top:14px">Times are BC time (UTC-7 all year). Yr leads. The other forecasts fill in gusts and rain chance, and take over if Yr is down. Forecasts are estimates and radar can miss light rain. If you hear thunder, get off the course and wait 30 minutes after the last rumble. Official warnings: <a href="https://weather.gc.ca/">weather.gc.ca</a>. Data: <a href="https://api.met.no/">MET Norway</a> (the service behind Yr, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, blended with other models), Environment and Climate Change Canada, Open-Meteo, RainViewer.</p></section>
+<p class="mut" style="margin-top:14px">Times are BC time (UTC-7 all year). Yr leads. The other forecasts fill in gusts and rain chance, and take over if Yr is down. Forecasts are estimates and radar can miss light rain. If you hear thunder, get off the course and wait 30 minutes after the last rumble. Official warnings: <a href="https://weather.gc.ca/">weather.gc.ca</a>. Data: <a href="https://api.met.no/">MET Norway</a> (the service behind Yr, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, blended with other models), Environment and Climate Change Canada, Open-Meteo, RainViewer. Elevations: Mapzen terrain tiles and NASA SRTM.</p></section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>{
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const C=[{n:'Pitt Meadows',f:'Pitt Meadows Golf Club',lat:49.2493,lon:-122.6931,aw:'pitt-meadows/v3y/hourly-weather-forecast/52962',l:[['the course','http://www.pittmeadowsgolf.com/']]},{n:'Burnaby Mountain',f:'Burnaby Mountain Golf Course',lat:49.2650,lon:-122.9429,aw:'burnaby/v5h/hourly-weather-forecast/47172',l:[['the course','https://www.golfburnaby.ca/burnaby-mountain']]},{n:'South Vancouver',f:'Marine Drive or Point Grey',lat:49.2236,lon:-123.1699,aw:'marpole/v6p/hourly-weather-forecast/3387236',l:[['Marine Drive','http://www.marine-drive.com/'],['Point Grey','http://www.pointgreygolf.com/']],pins:[['Marine Drive Golf Club',49.2173,-123.1596],['Point Grey Golf & Country Club',49.2298,-123.1802]]}];
+// el: approximate metres above sea level at each course, from open terrain data (Mapzen and SRTM, 30 m grids)
+const C=[{n:'Pitt Meadows',f:'Pitt Meadows Golf Club',el:[['Pitt Meadows Golf Club',6]],lat:49.2493,lon:-122.6931,aw:'pitt-meadows/v3y/hourly-weather-forecast/52962',l:[['the course','http://www.pittmeadowsgolf.com/']]},{n:'Burnaby Mountain',f:'Burnaby Mountain Golf Course',el:[['Burnaby Mountain Golf Course',85]],lat:49.2650,lon:-122.9429,aw:'burnaby/v5h/hourly-weather-forecast/47172',l:[['the course','https://www.golfburnaby.ca/burnaby-mountain']]},{n:'South Vancouver',f:'Marine Drive or Point Grey',el:[['Marine Drive',6],['Point Grey',20]],lat:49.2236,lon:-123.1699,aw:'marpole/v6p/hourly-weather-forecast/3387236',l:[['Marine Drive','http://www.marine-drive.com/'],['Point Grey','http://www.pointgreygolf.com/']],pins:[['Marine Drive Golf Club',49.2173,-123.1596],['Point Grey Golf & Country Club',49.2298,-123.1802]]}];
 const M=[['','Best match'],['gem_hrdps_continental','Canada HRDPS'],['ecmwf_ifs025','Europe ECMWF'],['gfs_seamless','US GFS'],['icon_seamless','Germany ICON']];
 const GEO='https://geo.weather.gc.ca/geomet';
 const S={c:0,holes:18,ride:'walk',day:0,tee:0};
@@ -101,7 +102,7 @@ const times=()=>{const l=teeList(S.day);if(!l.includes(S.tee))S.tee=l.reduce((a,
 const pick=t=>{auto1=false;S.day=mid(t);S.tee=t;$('day').value=S.day;times();draw()};
 const kv=(a,b,c)=>`<div><span class="mut">${a}</span><span class="big">${b}</span><span class="mut">${c}</span></div>`;
 
-const draw=()=>{const c=C[S.c];$('courses').innerHTML=C.map((x,i)=>`<button data-c="${i}" aria-pressed="${i==S.c}">${x.n}</button>`).join('');$('aw').href='https://www.accuweather.com/en/ca/'+c.aw;$('aw').textContent='Compare with AccuWeather hourly for '+['Pitt Meadows','Burnaby','Marpole, South Vancouver'][S.c];if(!W)return;
+const draw=()=>{const c=C[S.c];$('courses').innerHTML=C.map((x,i)=>`<button data-c="${i}" aria-pressed="${i==S.c}">${x.n}<small>Elev. ${x.el.map(e=>e[1]).join('–')} m</small></button>`).join('');$('aw').href='https://www.accuweather.com/en/ca/'+c.aw;$('aw').textContent='Compare with AccuWeather hourly for '+['Pitt Meadows','Burnaby','Marpole, South Vancouver'][S.c];$('elev').innerHTML='<b>Elevation:</b> '+c.el.map(e=>`${e[0]} about ${e[1]} m (${Math.round(e[1]*3.281/5)*5} ft)`).join(', ')+' above sea level.';if(!W)return;
  const H=W[S.c].hrs,n=[...H].reverse().find(h=>h.t<=now())||H[0],[rise,set]=sun(S.day,c),r=S.tee?sm(S.c,S.tee):null,os=S.tee?C.map((x,i)=>({n:x.n,i,s:i==S.c?null:sm(i,S.tee)})).filter(x=>x.s).sort((a,b)=>a.s.avg-b.s.avg):[];
  $('now').innerHTML=[[Math.round(n.temp)+'°','now, feels '+Math.round(n.feel)+'°'],[Math.round(n.wind),'km/h from '+comp(n.dir)],[n.each.some(q=>q.g!=null)?Math.round(n.gust):'–','km/h gusts'],[hm(sun(mid(now()),c)[1]).replace(' pm',''),'sunset pm']].map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
  {const q=r?r.h[0]:n,m=S.tee?S.day:mid(now()),[a,b]=sun(m,c);window.teeWx={wind:q.wind,gust:q.gust,dir:q.dir,rain:q.rain,snow:q.snow,code:q.code,rise:a,set:b,t:S.tee||now(),course:S.c,label:S.tee?dn(S.tee)+' at '+hm(S.tee):''};dispatchEvent(new Event('teewx'))}
@@ -186,7 +187,7 @@ $('scrub').oninput=e=>{want=false;stop();go();show(+e.target.value)};
 $('play').onclick=()=>{want=!want;stop();go()};
 new IntersectionObserver(e=>{seen=e[0].isIntersecting;if(seen)go();else stop()}).observe($('map'));
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else go()});
-$('courses').onclick=e=>{const i=e.target.dataset.c;if(i==null)return;S.c=+i;save();if(W)times();draw();$('next').innerHTML='';$('arrive').textContent='Checking the radar over the course.';both();nowcast()};
+$('courses').onclick=e=>{const i=e.target.closest('button')?.dataset.c;if(i==null)return;S.c=+i;save();if(W)times();draw();$('next').innerHTML='';$('arrive').textContent='Checking the radar over the course.';both();nowcast()};
 $('day').onchange=e=>{auto1=false;S.tee=S.tee?S.tee+ +e.target.value-S.day:+e.target.value+36000;S.day=+e.target.value;times();draw()};$('time').onchange=e=>{auto1=false;S.tee=+e.target.value;draw()};
 $('holes').onchange=e=>{S.holes=+e.target.value;save();draw()};$('ride').onchange=e=>{S.ride=e.target.value;save();draw()};
 $('best').onclick=e=>{const b=e.target.closest('button');if(b)pick(+b.dataset.t)};$('yd').oninput=$('dr').oninput=()=>dial();
@@ -197,5 +198,5 @@ S.day=mid(now());days();times();draw();dial();all();
 }</script>
 <script src="scene.js?v=16" defer></script>
 <script>{// Browsers may keep an old copy for a while. Ask for the current version and reload once if this one is behind.
-const V='16';const check=()=>fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(t=>{t=t.trim();if(/^\d+$/.test(t)&&+t>+V&&new URLSearchParams(location.search).get('v')!==t)location.replace(location.pathname+'?v='+t)}).catch(()=>{});
+const V='17';const check=()=>fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(t=>{t=t.trim();if(/^\d+$/.test(t)&&+t>+V&&new URLSearchParams(location.search).get('v')!==t)location.replace(location.pathname+'?v='+t)}).catch(()=>{});
 check();document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()})}</script></body></html>
