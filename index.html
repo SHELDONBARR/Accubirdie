@@ -22,14 +22,14 @@ label{display:grid;gap:3px;font-size:14px;color:var(--mut)}a{color:inherit}
 </style></head><body>
 
 <style>
-#hero{background:var(--fair);color:#fff}
+#hero{background:var(--fair);color:#fff;padding-bottom:0;position:relative;overflow:hidden}#hole{height:clamp(330px,48vh,460px)}
 #hero button{background:transparent;color:#fff;border-color:#ffffff80;flex:1 1 100px;padding:4px 8px;line-height:1.1}#hero button[aria-pressed=true]{background:#fff;color:#14452a;border-color:#fff}
 #why{font-size:17px;margin-top:10px;min-height:52px}
 #now{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}#now b{font:700 27px/1 "Barlow Condensed","Arial Narrow",sans-serif;display:block}#now span{font-size:13px}
 #msg{background:var(--sand);padding:12px max(16px,calc(50vw - 540px));font-weight:500}#msg:empty{display:none}
 </style>
 <section id="hero"><div class="row" id="courses"></div>
-<h1 id="verdict">Reading the sky</h1><p id="why" aria-live="polite">Loading forecasts for all your courses.</p><div id="now"></div></section>
+<h1 id="verdict">Reading the sky</h1><p id="why" aria-live="polite">Loading forecasts for all your courses.</p><div id="now"></div><div id="hole"></div></section>
 <div id="msg" role="status"></div>
 
 <style>#tee .f{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-bottom:16px}#tee select{width:100%}#best button{text-align:left;padding:8px 12px;line-height:1.2;flex:1 1 150px}#best small{display:block;font:14px Barlow,sans-serif}</style>
@@ -104,6 +104,7 @@ const kv=(a,b,c)=>`<div><span class="mut">${a}</span><span class="big">${b}</spa
 const draw=()=>{const c=C[S.c];$('courses').innerHTML=C.map((x,i)=>`<button data-c="${i}" aria-pressed="${i==S.c}">${x.n}</button>`).join('');$('aw').href='https://www.accuweather.com/en/ca/'+c.aw;$('aw').textContent='Compare with AccuWeather hourly for '+['Pitt Meadows','Burnaby','Marpole, South Vancouver'][S.c];if(!W)return;
  const H=W[S.c].hrs,n=[...H].reverse().find(h=>h.t<=now())||H[0],[rise,set]=sun(S.day,c),r=S.tee?sm(S.c,S.tee):null,os=S.tee?C.map((x,i)=>({n:x.n,i,s:i==S.c?null:sm(i,S.tee)})).filter(x=>x.s).sort((a,b)=>a.s.avg-b.s.avg):[];
  $('now').innerHTML=[[Math.round(n.temp)+'°','now, feels '+Math.round(n.feel)+'°'],[Math.round(n.wind),'km/h from '+comp(n.dir)],[n.each.some(q=>q.g!=null)?Math.round(n.gust):'–','km/h gusts'],[hm(sun(mid(now()),c)[1]).replace(' pm',''),'sunset pm']].map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+ {const q=r?r.h[0]:n,m=S.tee?S.day:mid(now()),[a,b]=sun(m,c);window.teeWx={wind:q.wind,gust:q.gust,dir:q.dir,rain:q.rain,snow:q.snow,code:q.code,rise:a,set:b,t:S.tee||now(),course:S.c,label:S.tee?dn(S.tee)+' at '+hm(S.tee):''};dispatchEvent(new Event('teewx'))}
  if(!r){const td=S.day==mid(now());$('verdict').textContent=!td?'No round possible':'Too late to play today';$('why').textContent=!td?'No daylight left on this day. Pick another.':'Not enough daylight left. Pick another day, or tap one of the best tee times below.';$('round').innerHTML=''}
  else{$('verdict').textContent=verdict(r,set);
  $('why').textContent=`${dn(S.tee)}, ${hm(S.tee)}, ${S.holes} holes at ${c.f}${r.h[0].each.some(q=>q.n[0]=='Y'&&q.r!=null)?', using the Yr forecast':''}. `+(()=>{if(!os.length)return'';if(os[0].s.avg<r.avg-.35)return os[0].n+' looks better at that time.';const q=os.filter(x=>x.s.avg<r.avg+.35).map(x=>x.n);return q.length?q.join(' and ')+(q.length>1?' look':' looks')+' about the same.':'It looks better than '+os.map(x=>x.n).join(' and ')+'.'})();
@@ -194,6 +195,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&now()-las
 setInterval(()=>{if(!document.hidden){load();nowcast()}},300000);setInterval(()=>{if(!document.hidden){forecast().then(alerts)}},1800000);
 S.day=mid(now());days();times();draw();dial();all();
 }</script>
+<script src="scene.js?v=16" defer></script>
 <script>{// Browsers may keep an old copy for a while. Ask for the current version and reload once if this one is behind.
-const V='15';const check=()=>fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(t=>{t=t.trim();if(/^\d+$/.test(t)&&+t>+V&&new URLSearchParams(location.search).get('v')!==t)location.replace(location.pathname+'?v='+t)}).catch(()=>{});
+const V='16';const check=()=>fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(t=>{t=t.trim();if(/^\d+$/.test(t)&&+t>+V&&new URLSearchParams(location.search).get('v')!==t)location.replace(location.pathname+'?v='+t)}).catch(()=>{});
 check();document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()})}</script></body></html>
