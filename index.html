@@ -47,7 +47,7 @@ label{display:grid;gap:3px;font-size:14px;color:var(--mut)}a{color:inherit}
 <section class="mint" id="radar"><h2>Radar</h2><p id="arrive">Checking the radar over the course.</p><div id="next"></div><p class="mut">Rain rate over the course in mm/h, projected from radar movement.</p>
 <div id="map"></div>
 <div id="bar"><button id="play">Pause</button><input id="scrub" type="range" min="0" max="0" value="0" aria-label="Radar time"><span id="stamp"></span></div>
-<p class="mut" id="srcnote">RainViewer radar over satellite imagery. Loops the last two hours, then projects 90 minutes ahead from how the rain has been moving. It can't show rain building or fading, so trust later frames less.</p>
+<p class="mut" id="srcnote">Radar over satellite imagery.<span> Loops the last two hours, then projects 90 minutes ahead from how the rain has been moving. It can't show rain building or fading, so trust later frames less.</span></p>
 <a id="aw" target="_blank" rel="noopener">Compare with AccuWeather</a></section>
 
 <style>#wl{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:0 32px}#wl li{border-top:1px solid var(--line);padding:9px 0;display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:baseline}#wl span{color:var(--mut);font-size:15px}#wl b{font-weight:600}</style>
@@ -61,7 +61,7 @@ label{display:grid;gap:3px;font-size:14px;color:var(--mut)}a{color:inherit}
 
 <style>#aw{display:inline-flex;align-items:center;min-height:44px;font-weight:600}</style>
 <section id="about"><button id="ref">Refresh now</button>
-<p class="mut" style="margin-top:14px">Times are BC time (UTC-7 all year). Yr leads. The other forecasts fill in gusts and rain chance, and take over if Yr is down. Forecasts are estimates and radar can miss light rain. If you hear thunder, get off the course and wait 30 minutes after the last rumble. Official warnings: <a href="https://weather.gc.ca/">weather.gc.ca</a>. Data: <a href="https://api.met.no/">MET Norway</a> (the service behind Yr, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, blended with other models), Environment and Climate Change Canada, Open-Meteo, RainViewer. Elevations: Mapzen terrain tiles and NASA SRTM.</p></section>
+<p class="mut" style="margin-top:14px">Times are BC time (UTC-7 all year). Yr leads. The other forecasts fill in gusts and rain chance, and take over if Yr is down. Forecasts are estimates and radar can miss light rain. If you hear thunder, get off the course and wait 30 minutes after the last rumble. Official warnings: <a href="https://weather.gc.ca/">weather.gc.ca</a>. Data: <a href="https://api.met.no/">MET Norway</a> (the service behind Yr, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, blended with other models), Environment and Climate Change Canada, Open-Meteo, <a href="https://librewxr.net/">LibreWXR</a> (CC BY 4.0), NOAA, RainViewer. Elevations: Mapzen terrain tiles and NASA SRTM.</p></section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>{
@@ -161,31 +161,33 @@ const iso=t=>new Date(t*1000).toISOString().slice(0,19)+'Z';
 const dims=async l=>{const x=new DOMParser().parseFromString(await get(`${GEO}?service=WMS&version=1.3.0&request=GetCapabilities&layer=${l}`,1),'text/xml'),d=[...x.getElementsByTagNameNS('*','Dimension')].find(e=>e.getAttribute('name')=='time');const[a,b]=d.textContent.trim().split('/').map(q=>Date.parse(q)/1000);if(!(b>a))throw Error('times');return[a,b]};
 
 const L_=window.L;
-const frames=async()=>{const j=await get('https://api.rainviewer.com/public/weather-maps.json');return j.radar.past.map(p=>({t:p.time,u:j.host+p.path,l:L_.tileLayer(`${j.host}${p.path}/512/{z}/{x}/{y}/2/1_1.png`,{opacity:0,pane:'rain',tileSize:512,zoomOffset:-1,minZoom:1,maxNativeZoom:8,attribution:'RainViewer'})}))};
-const show=i=>{if(!F.length)return;fi=(i+F.length)%F.length;const f=F[fi];if(f.b)f.l.setBounds(f.b);new Set(F.map(x=>x.l)).forEach(l=>{if(l==f.l){if(!map.hasLayer(l))l.addTo(map);l.setOpacity(.45)}else if(map.hasLayer(l))l.setOpacity(0)});$('scrub').value=fi;$('stamp').innerHTML=hm(f.t)+`<small>${f.b?'Projected':'Scan'}</small>`};
-// RainViewer has no future frames, so measure how the rain moved over the last hour and slide the newest scan on along that path.
-// Distances are in pixels of its finest tiles (512 px, zoom 7), which match Leaflet's zoom 8.
+// LibreWXR (Environment Canada and NOAA radar, plus an hour of nowcast) leads. RainViewer takes over if it is down or stale.
+const SRC=[{n:'LibreWXR',u:'https://api.librewxr.net/public/weather-maps.json',o:'1_0',z:9,a:'<a href="https://librewxr.net/">LibreWXR</a>',d:'LibreWXR radar, from Environment Canada and NOAA data, over satellite imagery.'},{n:'RainViewer',u:'https://api.rainviewer.com/public/weather-maps.json',o:'1_1',z:8,a:'RainViewer',d:'RainViewer radar over satellite imagery.'}];
+let SR=SRC[1];const frames=async()=>{for(const q of SRC)try{const j=await get(q.u),mk=p=>f=>({t:f.time,u:j.host+f.path,p,l:L_.tileLayer(`${j.host}${f.path}/512/{z}/{x}/{y}/2/${q.o}.png`,{opacity:0,pane:'rain',tileSize:512,zoomOffset:-1,minZoom:1,maxNativeZoom:q.z,attribution:q.a})}),r=j.radar.past.map(mk(0));if(!r.length||now()-r.at(-1).t>2400)continue;SR=q;return[...r,...(j.radar.nowcast||[]).filter(f=>f.time>r.at(-1).t).map(mk(1))]}catch{}return[]};
+const show=i=>{if(!F.length)return;fi=(i+F.length)%F.length;const f=F[fi];if(f.b)f.l.setBounds(f.b);new Set(F.map(x=>x.l)).forEach(l=>{if(l==f.l){if(!map.hasLayer(l))l.addTo(map);l.setOpacity(.45)}else if(map.hasLayer(l))l.setOpacity(0)});$('scrub').value=fi;$('stamp').innerHTML=hm(f.t)+`<small>${f.p?'Projected':'Scan'}</small>`};
+// Where the source's own future frames end (or it has none), measure how the rain moved over the last hour and slide the last frame on along that path.
+// Distances are in pixels of 512 px tiles at zoom 7, which match Leaflet's zoom 8.
 const Z=8,TS=512,AHEAD=5400,wp=(a,b)=>L_.CRS.EPSG3857.latLngToPoint(L_.latLng(a,b),Z),ll=(x,y)=>L_.CRS.EPSG3857.pointToLatLng(L_.point(x,y),Z);
-const mosaic=async(u,X,Y)=>{const c=document.createElement('canvas');c.width=c.height=TS*3;const g=c.getContext('2d');await Promise.all([...Array(9)].map((_,i)=>new Promise((ok,no)=>{const m=new Image();m.crossOrigin='anonymous';m.onload=()=>{g.drawImage(m,i%3*TS,Math.floor(i/3)*TS);ok()};m.onerror=no;m.src=`${u}/512/7/${X+i%3}/${Y+Math.floor(i/3)}/2/1_1.png`})));return c};
+const mosaic=async(u,X,Y)=>{const c=document.createElement('canvas');c.width=c.height=TS*3;const g=c.getContext('2d');await Promise.all([...Array(9)].map((_,i)=>new Promise((ok,no)=>{const m=new Image();m.crossOrigin='anonymous';m.onload=()=>{g.drawImage(m,i%3*TS,Math.floor(i/3)*TS);ok()};m.onerror=no;m.src=`${u}/512/7/${X+i%3}/${Y+Math.floor(i/3)}/2/${SR.o}.png`})));return c};
 const Q=4,N_=TS*3/Q,strength=c=>{const s=document.createElement('canvas');s.width=s.height=N_;const g=s.getContext('2d',{willReadFrequently:true});g.drawImage(c,0,0,N_,N_);const d=g.getImageData(0,0,N_,N_).data,o=new Float32Array(N_*N_);for(let i=0;i<o.length;i++){const r=d[i*4],b=d[i*4+2],a=d[i*4+3]/255;o[i]=a<.15?0:r>200&&b<130?3.5-d[i*4+1]/255:a*(1.6-(r+d[i*4+1])/510)}return o};
 // Best shift from scan a to scan b, by smallest average difference over the middle of the area
 const match=(a,b)=>{const R=26,lo=96,hi=N_-96,E={};let best=[1e9,0,0];const err=(dx,dy,st)=>{let e=0,n=0;for(let y=lo;y<hi;y+=st)for(let x=lo;x<hi;x+=st){e+=Math.abs(b[y*N_+x]-a[(y-dy)*N_+x-dx]);n++}return e/n};
  for(let dy=-R;dy<=R;dy+=2)for(let dx=-R;dx<=R;dx+=2){const e=err(dx,dy,3);if(e<best[0])best=[e,dx,dy]}const[,cx,cy]=best;best=[1e9,0,0];
  for(let dy=cy-2;dy<=cy+2;dy++)for(let dx=cx-2;dx<=cx+2;dx++){const e=E[dx+','+dy]=err(dx,dy,2);if(e<best[0])best=[e,dx,dy]}
  const[e0,x,y]=best,sub=(p,q)=>p==null||q==null||p+q-2*e0<=0?0:(p-q)/(2*(p+q-2*e0));return[x+sub(E[x-1+','+y],E[x+1+','+y]),y+sub(E[x+','+(y-1)],E[x+','+(y+1)])]};
-let purl='';const project=async o=>{const last=o.at(-1),old=[1800,3600].map(s=>o.find(f=>f.t==last.t-s)).filter(Boolean);if(!old.length)return[];
- const mid_=wp(49.25,-122.95),X=Math.floor(mid_.x/TS)-1,Y=Math.floor(mid_.y/TS)-1,cs=await Promise.all([last,...old].map(f=>mosaic(f.u,X,Y))),g=cs.map(strength),v=[];
+let purl='';const project=async o=>{const last=o.filter(f=>!f.p).at(-1),end=o.at(-1),old=[1800,3600].map(s=>o.find(f=>f.t==last.t-s)).filter(Boolean);if(!old.length)return[];
+ const mid_=wp(49.25,-122.95),X=Math.floor(mid_.x/TS)-1,Y=Math.floor(mid_.y/TS)-1,cs=await Promise.all([last,...old,...(end==last?[]:[end])].map(f=>mosaic(f.u,X,Y))),g=cs.map(strength),v=[];
  for(let i=0;i<old.length;i++){const m=match(g[i+1],g[i]),k=Q*600/(i?1800:last.t-old[0].t);v.push([m[0]*k,m[1]*k])}
  const vx=v.reduce((a,q)=>a+q[0],0)/v.length,vy=v.reduce((a,q)=>a+q[1],0)/v.length;window.teeMove=[vx,vy];
- const blob=await new Promise(r=>cs[0].toBlob(r));if(purl)URL.revokeObjectURL(purl);purl=URL.createObjectURL(blob);
+ const blob=await new Promise(r=>(end==last?cs[0]:cs.at(-1)).toBlob(r));if(purl)URL.revokeObjectURL(purl);purl=URL.createObjectURL(blob);
  const box=k=>L_.latLngBounds(ll(X*TS+vx*k,(Y+3)*TS+vy*k),ll((X+3)*TS+vx*k,Y*TS+vy*k)),l=L_.imageOverlay(purl,box(0),{opacity:0,pane:'rain'});
- return[...Array(Math.ceil((now()-last.t+AHEAD)/600))].map((_,i)=>({t:last.t+(i+1)*600,l,b:box(i+1)}))};
+ return[...Array(Math.max(0,Math.ceil((now()-end.t+AHEAD)/600)))].map((_,i)=>({t:end.t+(i+1)*600,p:1,l,b:box(i+1)}))};
 // The loop runs by itself while the map is on screen, and holds on the newest scan
 const stop=()=>{clearTimeout(tm);tm=0};
-const go=()=>{$('play').textContent=want?'Pause':'Play';if(tm||!want||!seen||document.hidden||!F.length)return;F.forEach(f=>map.hasLayer(f.l)||f.l.setOpacity(0).addTo(map));show(fi);const tick=()=>{show(fi+1);tm=setTimeout(tick,fi==F.length-1?1800:F[fi+1].b&&!F[fi].b?1300:450)};tm=setTimeout(tick,1200)};
+const go=()=>{$('play').textContent=want?'Pause':'Play';if(tm||!want||!seen||document.hidden||!F.length)return;F.forEach(f=>map.hasLayer(f.l)||f.l.setOpacity(0).addTo(map));show(fi);const tick=()=>{show(fi+1);tm=setTimeout(tick,fi==F.length-1?1800:F[fi+1].p&&!F[fi].p?1300:450)};tm=setTimeout(tick,1200)};
 const load=async()=>{const id=++ld;if(!F.length)$('stamp').textContent='Loading';let o=[];try{o=await frames()}catch{}if(id!=ld)return;
- if(!o.length){if(!F.length)$('stamp').textContent='Unavailable';return}if(F.length&&F.filter(f=>!f.b).at(-1).t==o.at(-1).t)return;
- stop();F.forEach(f=>map.removeLayer(f.l));F=o;$('scrub').max=o.length-1;show(o.length-1);go();
+ if(!o.length){if(!F.length)$('stamp').textContent='Unavailable';return}const ls=o.filter(f=>!f.p).length-1;if(F.length&&F.filter(f=>!f.p).at(-1).t==o[ls].t)return;$('srcnote').firstChild.data=SR.d;soft();
+ stop();F.forEach(f=>map.removeLayer(f.l));F=o;$('scrub').max=o.length-1;show(ls);go();
  try{const p=await project(o);if(id==ld&&p.length){F=[...o,...p];$('scrub').max=F.length-1;if(tm)p[0].l.addTo(map);else show(fi)}}catch{}};
 const nowcast=async()=>{const ci=S.c,c=C[ci],q=(l,t)=>get(`${GEO}?service=WMS&version=1.3.0&request=GetFeatureInfo&layers=${l}&query_layers=${l}&crs=EPSG:4326&bbox=${c.lat-.05},${c.lon-.05},${c.lat+.05},${c.lon+.05}&width=11&height=11&i=5&j=5&info_format=application/json&time=${iso(t)}`).then(g=>{const v=g.features?.[0]?.properties?.value;return v==null?0:parseFloat(v)||0});
  try{const[,b]=await dims(WL.rain[0]),[,e]=await dims(WL.rain[1]),ts=[...Array(7)].map((_,i)=>b+i*720).filter(t=>t<=e||t==b),v=await Promise.all(ts.map(t=>q(WL.rain[t==b?0:1],t)));if(ci!=S.c)return;
@@ -195,9 +197,9 @@ const nowcast=async()=>{const ci=S.c,c=C[ci],q=(l,t)=>get(`${GEO}?service=WMS&ve
 
 const ES='https://server.arcgisonline.com/ArcGIS/rest/services/',T_='/MapServer/tile/{z}/{y}/{x}';
 map=L_.map('map',{scrollWheelZoom:false,zoomSnap:.25,maxZoom:16,fadeAnimation:false});
-// Rain sits between the satellite photo and the place names, softened to match how far its finest tiles (zoom 8) are stretched
+// Rain sits between the satellite photo and the place names, softened to match how far its finest tiles are stretched
 [['rain',210],['names',220]].forEach(([n,z])=>{const p=map.createPane(n);p.style.zIndex=z;p.style.pointerEvents='none'});
-const soft=()=>map.getPane('rain').style.filter=`blur(${Math.min(8,.7*2**Math.max(0,map.getZoom()-8)).toFixed(1)}px)`;map.on('zoomend',soft);
+const soft=()=>map.getPane('rain').style.filter=`blur(${Math.min(8,.7*2**Math.max(0,map.getZoom()-SR.z)).toFixed(1)}px)`;map.on('zoomend',soft);
 [L_.tileLayer(ES+'World_Imagery'+T_,{maxZoom:18,attribution:'Esri, Maxar'}),L_.tileLayer(ES+'Reference/World_Boundaries_and_Places'+T_,{maxZoom:18,pane:'names'})].forEach(l=>l.addTo(map));const both=()=>map.fitBounds(C.map(c=>[c.lat,c.lon]),{padding:[52,70],maxZoom:11});both();soft();
 C.forEach((c,i)=>L_.circleMarker([c.lat,c.lon],{radius:8,color:'#fff',weight:3,fillColor:'#c81e26',fillOpacity:1}).addTo(map).bindTooltip(c.n,{permanent:true,direction:['bottom','top','right'][i],className:'pin'}));
 C.flatMap(c=>c.pins||[]).forEach(p=>L_.circleMarker([p[1],p[2]],{radius:5,color:'#fff',weight:2,fillColor:'#14452a',fillOpacity:1}).addTo(map).bindTooltip(esc(p[0]),{className:'pin'}));
@@ -216,5 +218,5 @@ S.day=mid(now());days();times();draw();dial();all();
 }</script>
 <script src="scene.js?v=16" defer></script>
 <script>{// Browsers may keep an old copy for a while. Ask for the current version and reload once if this one is behind.
-const V='18';const check=()=>fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(t=>{t=t.trim();if(/^\d+$/.test(t)&&+t>+V&&new URLSearchParams(location.search).get('v')!==t)location.replace(location.pathname+'?v='+t)}).catch(()=>{});
+const V='19';const check=()=>fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(t=>{t=t.trim();if(/^\d+$/.test(t)&&+t>+V&&new URLSearchParams(location.search).get('v')!==t)location.replace(location.pathname+'?v='+t)}).catch(()=>{});
 check();document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()})}</script></body></html>
