@@ -48,8 +48,8 @@ label{display:grid;gap:3px;font-size:14px;color:var(--mut)}a{color:inherit}
 <div id="bar"><button id="play">Pause</button><input id="scrub" type="range" min="0" max="0" value="0" aria-label="Radar time"><span id="stamp"></span></div>
 <p class="mut" id="srcnote">RainViewer radar over satellite imagery. Loops the last two hours, updated about every 10 minutes.</p></section>
 
-<style>#wl{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0 32px}#wl li{border-top:1px solid var(--line);padding:11px 0}#wl span{color:var(--mut);font-size:14px;display:block}#wl b{font:700 22px/1.12 "Barlow Condensed","Arial Narrow",sans-serif;display:block}#wl i{font-style:normal;font-size:15px}#wt{font-size:18px}</style>
-<section id="wear"><h2>What to wear</h2><p id="wt">Loading the weather for your round.</p><ul id="wl"></ul><p class="mut" style="margin-top:14px" id="wn"></p></section>
+<style>#wl{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:0 32px}#wl li{border-top:1px solid var(--line);padding:9px 0;display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:baseline}#wl span{color:var(--mut);font-size:15px}#wl b{font-weight:600}</style>
+<section id="wear"><h2>What to wear</h2><p id="wt">Loading the weather for your round.</p><ul id="wl"></ul></section>
 
 <style>#wind .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px;align-items:center}#dial{width:100%;max-width:290px;margin:auto;display:block}#wind input{width:100%;padding:0;accent-color:var(--fair)}</style>
 <section class="mint" id="wind"><h2>What the wind does to your shot</h2><div class="g"><svg id="dial" viewBox="0 0 240 240" role="img" aria-label="Wind direction against your shot line"></svg><div>
@@ -57,9 +57,9 @@ label{display:grid;gap:3px;font-size:14px;color:var(--mut)}a{color:inherit}
 <label>Shot direction: <output id="dro"></output><input id="dr" type="range" min="0" max="345" step="15" value="0"></label>
 <span class="big" id="plays"></span><p id="playsw"></p><p class="mut">Rule of thumb: 1% longer per mph into the wind, 0.5% shorter per mph downwind, and about 2 yards per 10 °F on a 200-yard shot. Hills and lie are not included.</p></div></div></section>
 
-<style>#mod div{display:grid;grid-template-columns:126px 1fr 74px;gap:10px;align-items:center;margin:9px 0}#mod i{height:18px;background:var(--blue);border-radius:3px;min-width:2px;display:block}#mod b{text-align:right}#aw{display:inline-flex;align-items:center;min-height:44px;font-weight:600}#st{list-style:none;padding:0;margin:12px 0}#st li{display:flex;justify-content:space-between;gap:14px;border-top:1px solid var(--line);padding:9px 0}#st li b{text-align:right}</style>
-<section id="agree"><h2>Do the forecasts agree?</h2><p id="agw"></p><div id="mod"></div><p><a id="aw" target="_blank" rel="noopener">Compare with AccuWeather</a></p><h2 style="font-size:23px;margin-top:26px">Live sources</h2><ul id="st"></ul><button id="ref">Refresh now</button>
-<p class="mut" style="margin-top:14px">Times are BC time (UTC-7 all year). Yr leads. The other forecasts fill in gusts and rain chance, and take over if Yr is down. Forecasts are estimates and radar can miss light rain. If you hear thunder, get off the course and wait 30 minutes after the last rumble. Data: <a href="https://api.met.no/">MET Norway</a> (the service behind Yr, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, blended with other models), Environment and Climate Change Canada, Open-Meteo, RainViewer.</p></section>
+<style>#mod div{display:grid;grid-template-columns:126px 1fr 74px;gap:10px;align-items:center;margin:9px 0}#mod i{height:18px;background:var(--blue);border-radius:3px;min-width:2px;display:block}#mod b{text-align:right}#aw{display:inline-flex;align-items:center;min-height:44px;font-weight:600}</style>
+<section id="agree"><h2>Do the forecasts agree?</h2><p id="agw"></p><div id="mod"></div><p><a id="aw" target="_blank" rel="noopener">Compare with AccuWeather</a></p><button id="ref">Refresh now</button>
+<p class="mut" style="margin-top:14px">Times are BC time (UTC-7 all year). Yr leads. The other forecasts fill in gusts and rain chance, and take over if Yr is down. Forecasts are estimates and radar can miss light rain. If you hear thunder, get off the course and wait 30 minutes after the last rumble. Official warnings: <a href="https://weather.gc.ca/">weather.gc.ca</a>. Data: <a href="https://api.met.no/">MET Norway</a> (the service behind Yr, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, blended with other models), Environment and Climate Change Canada, Open-Meteo, RainViewer.</p></section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>{
@@ -77,7 +77,7 @@ const hm=t=>{const d=L(t),h=d.getUTCHours();return (h%12||12)+':'+String(d.getUT
 const dn=t=>{const k=Math.round((mid(t)-mid(now()))/86400);return k==0?'Today':k==1?'Tomorrow':L(t).toLocaleDateString('en-CA',{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'})};
 const comp=d=>['N','NE','E','SE','S','SW','W','NW'][Math.round(d/45)%8];
 const sun=(m,c)=>{const r=Math.PI/180,n=Math.floor((m+43200)/86400-10957.5+.5),J=n-c.lon/360,g=(357.5291+.98560028*J)%360,e=1.9148*Math.sin(g*r)+.02*Math.sin(2*g*r),l=(g+e+282.9372)%360,tr=J+.0053*Math.sin(g*r)-.0069*Math.sin(2*l*r),sd=Math.sin(l*r)*Math.sin(23.4397*r),cd=Math.cos(Math.asin(sd)),w=Math.acos((Math.sin(-.833*r)-Math.sin(c.lat*r)*sd)/(Math.cos(c.lat*r)*cd))/r,u=x=>(x+10957.5)*86400;return[u(tr-w/360),u(tr+w/360)]};
-const st={};const src=(k,v)=>{st[k]=v;$('st').innerHTML=Object.entries(st).map(([a,b])=>`<li><span>${esc(a)}</span><b>${esc(b)}</b></li>`).join('')};
+
 const get=async(u,t)=>{const a=new AbortController(),k=setTimeout(()=>a.abort(),12000);try{const r=await fetch(u,{signal:a.signal});if(!r.ok)throw Error('HTTP '+r.status);return await(t?r.text():r.json())}finally{clearTimeout(k)}};
 
 let W=null,raw=[];
@@ -116,20 +116,18 @@ const draw=()=>{const c=C[S.c];$('courses').innerHTML=C.map((x,i)=>`<button data
  $('mod').innerHTML=e.map(q=>`<div><span>${q.n}</span><i style="width:${q.r/x*100}%"></i><b>${q.r.toFixed(1)} mm</b></div>`).join('')}
  dial(r?r.h[0]:n)};
 // Clothing: built from the coldest feels-like, rain, gusts and ground for the chosen round
-const wear=(r,soak)=>{if(!r){$('wt').textContent='Pick a tee time to see what to wear.';$('wl').innerHTML=$('wn').textContent='';return}
+const wear=(r,soak)=>{if(!r){$('wt').textContent='Pick a tee time to see what to wear.';$('wl').innerHTML='';return}
  const cart=S.ride=='cart',lo=r.feel,hi=Math.max(...r.h.map(h=>h.feel)),t=lo+(cart?-2:1),snow=r.snow>0,wet=snow||r.rain>=.8,damp=!wet&&(r.rain>=.2||r.prob>=50),gust=r.gust,windy=gust>=30,mud=soak!=null&&soak>=15,b=t<3?0:t<8?1:t<14?2:t<20?3:4,mo=L(S.tee).getUTCMonth(),sunny=r.h.some(h=>h.code<=2),uv=mo>2&&mo<9&&sunny,brolly=wet&&!snow&&gust<35&&!r.storm;
- const it=[['Head',b<1?'Beanie that covers your ears':b<2?(wet?'Waterproof cap, beanie in the bag':'Beanie or warm cap'):wet||damp?'Waterproof cap':'Cap or visor',wet&&b>0?'The brim keeps rain off your face.':b<2?'You lose heat fast standing on the green.':'Keeps the sun out of your eyes.'],
- ['Base layer',['Thermal long-sleeve top','Thermal long-sleeve top','Long-sleeve or regular polo','Breathable polo','Light, breathable polo'][b],b<2?'Close-fitting and moisture-wicking. Skip cotton, it stays wet.':'Moisture-wicking fabric dries faster than cotton.'],
- ['Middle layer',['Fleece or insulated quarter-zip, plus a vest','Quarter-zip or light fleece','Light quarter-zip','Thin sweater in the bag','None needed'][b],b<2?'Thin layers let you swing better than one thick one.':b<4?(hi-lo>=4?'Easy to take off as it warms up.':'For the first few holes.'):'Stay cool and drink plenty.'],
- ['Outer layer',wet?'Waterproof jacket':damp?'Packable rain jacket in the bag':windy||b<1?'Windproof jacket':b<2?'Wind vest or light windbreaker':'None needed',wet?'Put it on before the rain starts and tighten the cuffs.':damp?'It could turn wet, so keep it handy.':windy?`Gusts up to ${Math.round(gust)} km/h will cut through a sweater.`:b<2?'Stops the breeze stealing heat.':'It looks dry and calm enough without one.'],
- ['Legs',wet?(b<2?'Waterproof trousers over thermal leggings':'Waterproof trousers'):b<1?'Lined winter trousers':b<3?'Golf trousers':b<4?'Light trousers or shorts':'Shorts',wet?'Wet knees and thighs chill you quickest.':damp&&b<3?'Bring rain trousers if you have them.':b<1?'Add thermal leggings if you feel the cold.':'Comfortable for walking and bending.'],
- ['Hands',wet?(b<2?'Rain gloves, with mitts between shots':'Pair of rain gloves'):b<2?'Winter golf gloves, with mitts between shots':'Your usual glove',wet?'They grip better as they get wet.':b<2?'Cold hands cost you feel and distance.':damp?'Pack a spare in case it gets damp.':'Swap it if it gets sweaty.'],
- ['Feet',wet||damp||mud?'Waterproof shoes with good grip':b<2?'Waterproof or insulated shoes':'Your regular golf shoes',(b<3?'Wear wool or thermal socks. ':'')+(wet||mud?'Pack dry socks for the back nine.':b<3?'':'Breathable socks are enough.')],
- ['In the bag',[brolly?'Umbrella':'',wet||damp?'2 towels':'Towel',b<2?'Hand warmers':'',b<2?'Hot drink':'Water',uv?'Sunscreen':'',cart&&b<2?'Blanket for the cart':''].filter(Boolean).map((x,i)=>i?x.toLowerCase():x).join(', '),wet&&!snow&&!brolly&&!r.storm?`Leave the umbrella, gusts of ${Math.round(gust)} km/h will fight you.`:wet?'Keep one towel in a sealed bag so it stays dry.':b>3?'Refill at the turn.':'']];
+ const it=[['Head',b<1?'Warm beanie':wet||damp?'Waterproof cap':b<2?'Beanie or warm cap':'Cap or visor'],
+ ['Top',['Thermal top, fleece and vest','Thermal top and light fleece','Polo and light quarter-zip','Polo, thin sweater in the bag','Light polo'][b]],
+ ['Jacket',wet?'Waterproof jacket':damp?'Rain jacket in the bag':windy||b<1?'Windproof jacket':b<2?'Light windbreaker':''],
+ ['Legs',wet?(b<2?'Waterproof trousers over thermals':'Waterproof trousers'):b<1?'Lined trousers':b<3?'Golf trousers':b<4?'Light trousers or shorts':'Shorts'],
+ ['Hands',wet?(b<2?'Rain gloves and mitts':'Rain gloves'):b<2?'Winter gloves and mitts':'Your usual glove'],
+ ['Feet',(wet||damp||mud?'Waterproof shoes':b<2?'Warm, waterproof shoes':'Golf shoes')+(b<2?', wool socks':'')],
+ ['Bag',[brolly?'Umbrella':'',wet||damp?'2 towels':'Towel',wet||mud?'Dry socks':'',b<2?'Hand warmers':'',uv?'Sunscreen':''].filter(Boolean).map((x,i)=>i?x.toLowerCase():x).join(', ')]].filter(x=>x[1]);
  const sky=snow?'possible snow':r.rain>=4?'steady rain':wet?'some rain':damp?'a chance of rain':'dry weather';
- $('wt').textContent=(r.storm?'Thunder is possible, so plan to stay off the course. If it clears, dress ':'Dress ')+`for ${Math.round(lo)}° feels-like and ${sky}${windy?`, with gusts to ${Math.round(gust)} km/h`:''}.`+(hi-lo>=4?` It climbs to about ${Math.round(hi)}°, so wear layers you can take off.`:'');
- $('wl').innerHTML=it.map(x=>`<li><span>${x[0]}</span><b>${esc(x[1])}</b><i>${esc(x[2])}</i></li>`).join('');
- $('wn').textContent=(cart?'Set for riding. You cool down faster in a cart, so this is a little warmer than for walking.':'Set for walking. If you ride, go a layer warmer.')+' General advice, so adjust for how you feel the cold.';};
+ $('wt').textContent=(r.storm?'Thunder possible, so plan to stay off the course. ':'')+`Feels like ${Math.round(lo)}°${hi-lo>=4?` to ${Math.round(hi)}°`:''} with ${sky}${windy?`, gusts to ${Math.round(gust)} km/h`:''}.`;
+ $('wl').innerHTML=it.map(x=>`<li><span>${x[0]}</span><b>${esc(x[1])}</b></li>`).join('');};
 let dh=null;const dial=h=>{if(h)dh=h;const y=+$('yd').value,b=+$('dr').value;$('ydo').textContent=y+' yards';$('dro').textContent=comp(b)+', '+b+'°';if(!dh)return;
  const mph=dh.wind*.6214,a=(dh.dir-b)*Math.PI/180,hd=mph*Math.cos(a),x=mph*Math.sin(a),p=y*(1+(hd>0?hd*.01:hd*.005))+(70-(dh.temp*1.8+32))/10*2*y/200,ar=(d,r1,r2,col,w,m)=>{const q=d*Math.PI/180,s=Math.sin(q),k=-Math.cos(q);return`<path d="M${120+s*r1} ${120+k*r1}L${120+s*r2} ${120+k*r2}" stroke="${col}" stroke-width="${w}" marker-end="url(#${m})"/>`};
  $('plays').textContent='Plays like '+Math.round(p)+' yards';$('playsw').textContent=`${Math.round(dh.wind)} km/h ${Math.abs(hd)<1.5?'mostly across':hd>0?'into you':'behind you'}${Math.abs(x)>2?', pushing the ball '+(x>0?'left':'right'):''}, at ${Math.round(dh.temp)}°.`;
@@ -141,20 +139,20 @@ const yrHours=j=>{const T=j.properties.timeseries.map(x=>({t:Date.parse(x.time)/
  o.time.push(x.t+q*3600);o.temperature_2m.push(mix('air_temperature'));o.apparent_temperature.push(mix('apparent_air_temperature'));const w=mix('wind_speed');o.wind_speed_10m.push(w==null?null:w*3.6);const g=mix('wind_speed_of_gust');o.wind_gusts_10m.push(g==null?null:g*3.6);o.wind_direction_10m.push(x.d.wind_from_direction??0);o.precipitation.push(pr);pr=mm==null?null:x.a?mm:mm/6;o.snowfall.push(ps);ps=/snow|sleet/.test(sy)?.1:0;o.weather_code.push(/thunder/.test(sy)?95:/fog/.test(sy)?45:/clearsky/.test(sy)?0:/fair/.test(sy)?1:/partly/.test(sy)?2:3);o.precipitation_probability.push(null)}});return{hourly:o}};
 const yr=async()=>{const n='Yr (MET Norway)';try{let c=null;try{c=JSON.parse(localStorage.teeRadarYr)}catch{}
  if(!c||c.d?.length!=C.length||now()-c.t>10800){c={t:now(),d:(await Promise.all(C.map(x=>get(`https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=${x.lat}&lon=${x.lon}`)))).map(yrHours)};try{localStorage.teeRadarYr=JSON.stringify(c)}catch{}}
- src(n+' forecast','Loaded '+hm(c.t));return{k:'yr',n,d:c.d}}catch{src(n+' forecast','Not available');return null}};
+ return{k:'yr',n,d:c.d}}catch{return null}};
 let auto1=true;const fill=(id,h)=>{const e=$(id);if(e._h!==h){e._h=h;e.innerHTML=h}};
 const paint=first=>{build();if(!S.tee||S.tee<now()-3600||(first&&auto1)){const m0=mid(now()),b=bests().find(x=>mid(x.t)==m0);S.day=m0;S.tee=b?b.t:teeList(m0)[0]||0}days();$('day').value=S.day;times();draw()};
-const model=async(k,n)=>{const v='temperature_2m,apparent_temperature,precipitation,wind_speed_10m,wind_gusts_10m';try{const d=await get(`https://api.open-meteo.com/v1/forecast?latitude=${C.map(c=>c.lat)}&longitude=${C.map(c=>c.lon)}&hourly=${v}${k?'&models='+k:',precipitation_probability,wind_direction_10m,weather_code,snowfall'}&past_days=2&forecast_days=8&timeformat=unixtime&timezone=GMT`);src(n+' forecast','Loaded '+hm(now()));return{k,n,d}}catch(e){src(n+' forecast',e.message=='HTTP 429'?'Daily limit reached':'Not available');return null}};
+const model=async(k,n)=>{const v='temperature_2m,apparent_temperature,precipitation,wind_speed_10m,wind_gusts_10m';try{const d=await get(`https://api.open-meteo.com/v1/forecast?latitude=${C.map(c=>c.lat)}&longitude=${C.map(c=>c.lon)}&hourly=${v}${k?'&models='+k:',precipitation_probability,wind_direction_10m,weather_code,snowfall'}&past_days=2&forecast_days=8&timeformat=unixtime&timezone=GMT`);return{k,n,d}}catch(e){return null}};
 // Each source draws as soon as it answers, so one slow source never holds up the page. Yr is always slot 0.
 const forecast=async()=>{let old=0;const first=!W;if(first){try{const o=JSON.parse(localStorage.teeRadarData);if(now()-o.t<43200&&o.raw.length==6&&o.raw.some(Boolean)&&o.raw.every(x=>!x||x.d.length==C.length)){raw=o.raw;paint(true);old=o.t}}catch{raw=[];W=null}}
  const slot=raw.length==6?raw.slice():Array(6).fill(null),ok=[];
- await Promise.all([yr(),...M.map(m=>model(...m))].map(async(p,i)=>{const v=await p;if(!v)return;ok[i]=1;slot[i]=v;raw=slot.slice();try{paint(first);if(!old)$('msg').textContent=''}catch{ok[i]=0;slot[i]=null;src(v.n+' forecast','Could not be read')}}));
+ await Promise.all([yr(),...M.map(m=>model(...m))].map(async(p,i)=>{const v=await p;if(!v)return;ok[i]=1;slot[i]=v;raw=slot.slice();try{paint(first);if(!old)$('msg').textContent=''}catch{ok[i]=0;slot[i]=null;}}));
  if(ok.some(Boolean)){raw=slot.map((x,i)=>ok[i]?x:null);paint(first);$('msg').textContent='';try{localStorage.teeRadarData=JSON.stringify({t:now(),raw})}catch{}}
  else if(W)$('msg').textContent='Live weather could not load, so this is the last saved forecast. Tap Refresh now near the bottom to try again.';
  else{$('verdict').textContent='No forecast yet';$('why').textContent='Live weather could not load.';fail()}};
 const fail=()=>{$('msg').textContent=location.protocol=='file:'?'Live data is blocked or offline here. If this is a file preview, open the file in Chrome, Safari or Edge instead.':'Weather could not load. Check your connection, then tap Refresh now near the bottom.'};
 
-const al={};const alerts=async()=>{try{const g=await get('https://api.weather.gc.ca/collections/weather-alerts/items?f=json&limit=50&bbox=-123.19,49.21,-122.69,49.27');const seen=new Set(),a=(g.features||[]).map(f=>f.properties||{}).filter(p=>{const e=Date.parse(p.expiration_datetime),k=p.alert_name_en+p.feature_name_en;return!(e<Date.now())&&!/ended|cancel/i.test(p.status_en||'')&&!seen.has(k)&&seen.add(k)});src('Environment Canada alerts',a.length?a.map(p=>(p.alert_name_en||'Alert')+' ('+(p.feature_name_en||'local area')+')').join(', '):'None in effect');if(a.length&&W)$('msg').textContent='Official alert: '+st['Environment Canada alerts']}catch{src('Environment Canada alerts','Could not check, see weather.gc.ca')}};
+const al={};const alerts=async()=>{try{const g=await get('https://api.weather.gc.ca/collections/weather-alerts/items?f=json&limit=50&bbox=-123.19,49.21,-122.69,49.27');const seen=new Set(),a=(g.features||[]).map(f=>f.properties||{}).filter(p=>{const e=Date.parse(p.expiration_datetime),k=p.alert_name_en+p.feature_name_en;return!(e<Date.now())&&!/ended|cancel/i.test(p.status_en||'')&&!seen.has(k)&&seen.add(k)});if(a.length&&W)$('msg').textContent='Official alert: '+a.map(p=>(p.alert_name_en||'Alert')+' ('+(p.feature_name_en||'local area')+')').join(', ')}catch{}};
 
 const WL={rain:['RADAR_1KM_RRAI','Radar_1km_RainPrecipRate-Extrapolation']};
 let map,F=[],fi=0,tm=0,ld=0,seen=false,want=!matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -168,13 +166,13 @@ const show=i=>{if(!F.length)return;fi=(i+F.length)%F.length;F.forEach((f,j)=>{if
 const stop=()=>{clearTimeout(tm);tm=0};
 const go=()=>{$('play').textContent=want?'Pause':'Play';if(tm||!want||!seen||document.hidden||!F.length)return;F.forEach(f=>map.hasLayer(f.l)||f.l.setOpacity(0).addTo(map));show(fi);const tick=()=>{show(fi+1);tm=setTimeout(tick,fi==F.length-1?1800:450)};tm=setTimeout(tick,1200)};
 const load=async()=>{const id=++ld;if(!F.length)$('stamp').textContent='Loading';let o=[];try{o=await frames()}catch{}if(id!=ld)return;
- if(!o.length){src('RainViewer','Not available');if(!F.length)$('stamp').textContent='Unavailable';return}src('RainViewer','Scan at '+hm(o.at(-1).t));if(F.length&&F.at(-1).t==o.at(-1).t)return;
+ if(!o.length){if(!F.length)$('stamp').textContent='Unavailable';return}if(F.length&&F.at(-1).t==o.at(-1).t)return;
  stop();F.forEach(f=>map.removeLayer(f.l));F=o;$('scrub').max=o.length-1;show(o.length-1);go()};
 const nowcast=async()=>{const ci=S.c,c=C[ci],q=(l,t)=>get(`${GEO}?service=WMS&version=1.3.0&request=GetFeatureInfo&layers=${l}&query_layers=${l}&crs=EPSG:4326&bbox=${c.lat-.05},${c.lon-.05},${c.lat+.05},${c.lon+.05}&width=11&height=11&i=5&j=5&info_format=application/json&time=${iso(t)}`).then(g=>{const v=g.features?.[0]?.properties?.value;return v==null?0:parseFloat(v)||0});
- try{const[,b]=await dims(WL.rain[0]),[,e]=await dims(WL.rain[1]),ts=[...Array(7)].map((_,i)=>b+i*720).filter(t=>t<=e||t==b),v=await Promise.all(ts.map(t=>q(WL.rain[t==b?0:1],t)));if(ci!=S.c)return;src('Environment Canada radar','Scan at '+hm(b));
+ try{const[,b]=await dims(WL.rain[0]),[,e]=await dims(WL.rain[1]),ts=[...Array(7)].map((_,i)=>b+i*720).filter(t=>t<=e||t==b),v=await Promise.all(ts.map(t=>q(WL.rain[t==b?0:1],t)));if(ci!=S.c)return;
  $('next').innerHTML=v.map((x,i)=>`<div><i style="${x>=.1?`background:color-mix(in srgb,#1f6fb2 ${Math.min(100,75+x*8)}%,#0c2a45);color:#fff`:''}">${x>=.1?x.toFixed(1):'0'}</i>${i?hm(ts[i]).replace(/ .m/,''):'Latest'}</div>`).join('');
  const w=v.findIndex(x=>x>=.1),d=v.findIndex((x,i)=>i&&x<.1);const hz=hm(ts.at(-1));$('arrive').textContent=v[0]>=.1?(d>0?`Radar shows rain at ${c.n} now, easing around ${hm(ts[d])}.`:`Radar shows rain at ${c.n}, lasting until at least ${hz}.`):w>0?`Rain could reach ${c.n} around ${hm(ts[w])}.`:`No rain heading for ${c.n} on radar before ${hz}.`}
- catch{if(ci!=S.c)return;src('Environment Canada radar','Not available');$('next').innerHTML='';$('arrive').textContent='The projection for the course is not available right now. Use the map below.'}};
+ catch{if(ci!=S.c)return;$('next').innerHTML='';$('arrive').textContent='The projection for the course is not available right now. Use the map below.'}};
 
 const ES='https://server.arcgisonline.com/ArcGIS/rest/services/',T_='/MapServer/tile/{z}/{y}/{x}';
 map=L_.map('map',{scrollWheelZoom:false,zoomSnap:.25,maxZoom:16,fadeAnimation:false,layers:[L_.tileLayer(ES+'World_Imagery'+T_,{maxZoom:18,attribution:'Esri, Maxar'}),L_.tileLayer(ES+'Reference/World_Boundaries_and_Places'+T_,{maxZoom:18,zIndex:6})]});const both=()=>map.fitBounds(C.map(c=>[c.lat,c.lon]),{padding:[52,70],maxZoom:11});both();
@@ -194,5 +192,5 @@ setInterval(()=>{if(!document.hidden){load();nowcast()}},300000);setInterval(()=
 S.day=mid(now());days();times();draw();dial();all();
 }</script>
 <script>{// Browsers may keep an old copy for a while. Ask for the current version and reload once if this one is behind.
-const V='11';const check=()=>fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(t=>{t=t.trim();if(/^\d+$/.test(t)&&+t>+V&&new URLSearchParams(location.search).get('v')!==t)location.replace(location.pathname+'?v='+t)}).catch(()=>{});
+const V='12';const check=()=>fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(t=>{t=t.trim();if(/^\d+$/.test(t)&&+t>+V&&new URLSearchParams(location.search).get('v')!==t)location.replace(location.pathname+'?v='+t)}).catch(()=>{});
 check();document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()})}</script></body></html>
