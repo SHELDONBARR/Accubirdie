@@ -40,14 +40,14 @@ label{display:grid;gap:3px;font-size:14px;color:var(--mut)}a{color:inherit}
 <div class="kv" id="round"></div><p id="elev"></p><p id="ground"></p>
 <h2 style="font-size:23px;margin-top:20px">Best tee times ahead</h2><div class="row" id="best"></div></section>
 
-<style>#map{height:min(62vh,480px);margin:0 calc(50% - 50vw);background:#dfe7e0;isolation:isolate}#bar{display:flex;gap:10px;align-items:center;margin:12px 0}#bar input{flex:1;padding:0;accent-color:var(--fair)}#stamp{min-width:112px;font-weight:600;font-size:15px}
+<style>#map{height:min(62vh,480px);margin:0 calc(50% - 50vw);background:#dfe7e0;isolation:isolate}#bar{display:flex;gap:10px;align-items:center;margin:12px 0}#bar input{flex:1;padding:0;accent-color:var(--fair)}#stamp{min-width:76px;font-weight:600;font-size:15px;line-height:1.2}#stamp small{display:block;font-weight:500;font-size:13px;color:var(--mut)}
 #next{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:8px 0 4px}#next div{text-align:center;font-size:13px}#next i{display:block;height:34px;border-radius:4px;background:var(--line);margin-bottom:3px;font:600 14px/34px Barlow,sans-serif}
 .pin{background:var(--red);color:#fff;font:600 14px Barlow,sans-serif;border:0}.leaflet-tooltip.pin{background:#c81e26}.leaflet-tooltip-top.pin::before{border-top-color:#c81e26}.leaflet-container button,.leaflet-container a{color:#123}
 </style>
 <section class="mint" id="radar"><h2>Radar</h2><p id="arrive">Checking the radar over the course.</p><div id="next"></div><p class="mut">Rain rate over the course in mm/h, projected from radar movement.</p>
 <div id="map"></div>
 <div id="bar"><button id="play">Pause</button><input id="scrub" type="range" min="0" max="0" value="0" aria-label="Radar time"><span id="stamp"></span></div>
-<p class="mut" id="srcnote">RainViewer radar over satellite imagery. Loops the last two hours, updated about every 10 minutes.</p>
+<p class="mut" id="srcnote">RainViewer radar over satellite imagery. Loops the last two hours, then projects 90 minutes ahead from how the rain has been moving. It can't show rain building or fading, so trust later frames less.</p>
 <a id="aw" target="_blank" rel="noopener">Compare with AccuWeather</a></section>
 
 <style>#wl{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:0 32px}#wl li{border-top:1px solid var(--line);padding:9px 0;display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:baseline}#wl span{color:var(--mut);font-size:15px}#wl b{font-weight:600}</style>
@@ -161,14 +161,32 @@ const iso=t=>new Date(t*1000).toISOString().slice(0,19)+'Z';
 const dims=async l=>{const x=new DOMParser().parseFromString(await get(`${GEO}?service=WMS&version=1.3.0&request=GetCapabilities&layer=${l}`,1),'text/xml'),d=[...x.getElementsByTagNameNS('*','Dimension')].find(e=>e.getAttribute('name')=='time');const[a,b]=d.textContent.trim().split('/').map(q=>Date.parse(q)/1000);if(!(b>a))throw Error('times');return[a,b]};
 
 const L_=window.L;
-const frames=async()=>{const j=await get('https://api.rainviewer.com/public/weather-maps.json');return j.radar.past.map(p=>({t:p.time,l:L_.tileLayer(`${j.host}${p.path}/512/{z}/{x}/{y}/2/1_1.png`,{opacity:0,pane:'rain',tileSize:512,zoomOffset:-1,minZoom:1,maxNativeZoom:8,attribution:'RainViewer'})}))};
-const show=i=>{if(!F.length)return;fi=(i+F.length)%F.length;F.forEach((f,j)=>{if(j==fi){if(!map.hasLayer(f.l))f.l.addTo(map);f.l.setOpacity(.45)}else if(map.hasLayer(f.l))f.l.setOpacity(0)});$('scrub').value=fi;$('stamp').textContent=hm(F[fi].t)};
+const frames=async()=>{const j=await get('https://api.rainviewer.com/public/weather-maps.json');return j.radar.past.map(p=>({t:p.time,u:j.host+p.path,l:L_.tileLayer(`${j.host}${p.path}/512/{z}/{x}/{y}/2/1_1.png`,{opacity:0,pane:'rain',tileSize:512,zoomOffset:-1,minZoom:1,maxNativeZoom:8,attribution:'RainViewer'})}))};
+const show=i=>{if(!F.length)return;fi=(i+F.length)%F.length;const f=F[fi];if(f.b)f.l.setBounds(f.b);new Set(F.map(x=>x.l)).forEach(l=>{if(l==f.l){if(!map.hasLayer(l))l.addTo(map);l.setOpacity(.45)}else if(map.hasLayer(l))l.setOpacity(0)});$('scrub').value=fi;$('stamp').innerHTML=hm(f.t)+`<small>${f.b?'Projected':'Scan'}</small>`};
+// RainViewer has no future frames, so measure how the rain moved over the last hour and slide the newest scan on along that path.
+// Distances are in pixels of its finest tiles (512 px, zoom 7), which match Leaflet's zoom 8.
+const Z=8,TS=512,AHEAD=5400,wp=(a,b)=>L_.CRS.EPSG3857.latLngToPoint(L_.latLng(a,b),Z),ll=(x,y)=>L_.CRS.EPSG3857.pointToLatLng(L_.point(x,y),Z);
+const mosaic=async(u,X,Y)=>{const c=document.createElement('canvas');c.width=c.height=TS*3;const g=c.getContext('2d');await Promise.all([...Array(9)].map((_,i)=>new Promise((ok,no)=>{const m=new Image();m.crossOrigin='anonymous';m.onload=()=>{g.drawImage(m,i%3*TS,Math.floor(i/3)*TS);ok()};m.onerror=no;m.src=`${u}/512/7/${X+i%3}/${Y+Math.floor(i/3)}/2/1_1.png`})));return c};
+const Q=4,N_=TS*3/Q,strength=c=>{const s=document.createElement('canvas');s.width=s.height=N_;const g=s.getContext('2d',{willReadFrequently:true});g.drawImage(c,0,0,N_,N_);const d=g.getImageData(0,0,N_,N_).data,o=new Float32Array(N_*N_);for(let i=0;i<o.length;i++){const r=d[i*4],b=d[i*4+2],a=d[i*4+3]/255;o[i]=a<.15?0:r>200&&b<130?3.5-d[i*4+1]/255:a*(1.6-(r+d[i*4+1])/510)}return o};
+// Best shift from scan a to scan b, by smallest average difference over the middle of the area
+const match=(a,b)=>{const R=26,lo=96,hi=N_-96,E={};let best=[1e9,0,0];const err=(dx,dy,st)=>{let e=0,n=0;for(let y=lo;y<hi;y+=st)for(let x=lo;x<hi;x+=st){e+=Math.abs(b[y*N_+x]-a[(y-dy)*N_+x-dx]);n++}return e/n};
+ for(let dy=-R;dy<=R;dy+=2)for(let dx=-R;dx<=R;dx+=2){const e=err(dx,dy,3);if(e<best[0])best=[e,dx,dy]}const[,cx,cy]=best;best=[1e9,0,0];
+ for(let dy=cy-2;dy<=cy+2;dy++)for(let dx=cx-2;dx<=cx+2;dx++){const e=E[dx+','+dy]=err(dx,dy,2);if(e<best[0])best=[e,dx,dy]}
+ const[e0,x,y]=best,sub=(p,q)=>p==null||q==null||p+q-2*e0<=0?0:(p-q)/(2*(p+q-2*e0));return[x+sub(E[x-1+','+y],E[x+1+','+y]),y+sub(E[x+','+(y-1)],E[x+','+(y+1)])]};
+let purl='';const project=async o=>{const last=o.at(-1),old=[1800,3600].map(s=>o.find(f=>f.t==last.t-s)).filter(Boolean);if(!old.length)return[];
+ const mid_=wp(49.25,-122.95),X=Math.floor(mid_.x/TS)-1,Y=Math.floor(mid_.y/TS)-1,cs=await Promise.all([last,...old].map(f=>mosaic(f.u,X,Y))),g=cs.map(strength),v=[];
+ for(let i=0;i<old.length;i++){const m=match(g[i+1],g[i]),k=Q*600/(i?1800:last.t-old[0].t);v.push([m[0]*k,m[1]*k])}
+ const vx=v.reduce((a,q)=>a+q[0],0)/v.length,vy=v.reduce((a,q)=>a+q[1],0)/v.length;window.teeMove=[vx,vy];
+ const blob=await new Promise(r=>cs[0].toBlob(r));if(purl)URL.revokeObjectURL(purl);purl=URL.createObjectURL(blob);
+ const box=k=>L_.latLngBounds(ll(X*TS+vx*k,(Y+3)*TS+vy*k),ll((X+3)*TS+vx*k,Y*TS+vy*k)),l=L_.imageOverlay(purl,box(0),{opacity:0,pane:'rain'});
+ return[...Array(Math.ceil((now()-last.t+AHEAD)/600))].map((_,i)=>({t:last.t+(i+1)*600,l,b:box(i+1)}))};
 // The loop runs by itself while the map is on screen, and holds on the newest scan
 const stop=()=>{clearTimeout(tm);tm=0};
-const go=()=>{$('play').textContent=want?'Pause':'Play';if(tm||!want||!seen||document.hidden||!F.length)return;F.forEach(f=>map.hasLayer(f.l)||f.l.setOpacity(0).addTo(map));show(fi);const tick=()=>{show(fi+1);tm=setTimeout(tick,fi==F.length-1?1800:450)};tm=setTimeout(tick,1200)};
+const go=()=>{$('play').textContent=want?'Pause':'Play';if(tm||!want||!seen||document.hidden||!F.length)return;F.forEach(f=>map.hasLayer(f.l)||f.l.setOpacity(0).addTo(map));show(fi);const tick=()=>{show(fi+1);tm=setTimeout(tick,fi==F.length-1?1800:F[fi+1].b&&!F[fi].b?1300:450)};tm=setTimeout(tick,1200)};
 const load=async()=>{const id=++ld;if(!F.length)$('stamp').textContent='Loading';let o=[];try{o=await frames()}catch{}if(id!=ld)return;
- if(!o.length){if(!F.length)$('stamp').textContent='Unavailable';return}if(F.length&&F.at(-1).t==o.at(-1).t)return;
- stop();F.forEach(f=>map.removeLayer(f.l));F=o;$('scrub').max=o.length-1;show(o.length-1);go()};
+ if(!o.length){if(!F.length)$('stamp').textContent='Unavailable';return}if(F.length&&F.filter(f=>!f.b).at(-1).t==o.at(-1).t)return;
+ stop();F.forEach(f=>map.removeLayer(f.l));F=o;$('scrub').max=o.length-1;show(o.length-1);go();
+ try{const p=await project(o);if(id==ld&&p.length){F=[...o,...p];$('scrub').max=F.length-1;if(tm)p[0].l.addTo(map);else show(fi)}}catch{}};
 const nowcast=async()=>{const ci=S.c,c=C[ci],q=(l,t)=>get(`${GEO}?service=WMS&version=1.3.0&request=GetFeatureInfo&layers=${l}&query_layers=${l}&crs=EPSG:4326&bbox=${c.lat-.05},${c.lon-.05},${c.lat+.05},${c.lon+.05}&width=11&height=11&i=5&j=5&info_format=application/json&time=${iso(t)}`).then(g=>{const v=g.features?.[0]?.properties?.value;return v==null?0:parseFloat(v)||0});
  try{const[,b]=await dims(WL.rain[0]),[,e]=await dims(WL.rain[1]),ts=[...Array(7)].map((_,i)=>b+i*720).filter(t=>t<=e||t==b),v=await Promise.all(ts.map(t=>q(WL.rain[t==b?0:1],t)));if(ci!=S.c)return;
  $('next').innerHTML=v.map((x,i)=>`<div><i style="${x>=.1?`background:color-mix(in srgb,#1f6fb2 ${Math.min(100,75+x*8)}%,#0c2a45);color:#fff`:''}">${x>=.1?x.toFixed(1):'0'}</i>${i?hm(ts[i]).replace(/ .m/,''):'Latest'}</div>`).join('');
@@ -198,5 +216,5 @@ S.day=mid(now());days();times();draw();dial();all();
 }</script>
 <script src="scene.js?v=16" defer></script>
 <script>{// Browsers may keep an old copy for a while. Ask for the current version and reload once if this one is behind.
-const V='17';const check=()=>fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(t=>{t=t.trim();if(/^\d+$/.test(t)&&+t>+V&&new URLSearchParams(location.search).get('v')!==t)location.replace(location.pathname+'?v='+t)}).catch(()=>{});
+const V='18';const check=()=>fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(t=>{t=t.trim();if(/^\d+$/.test(t)&&+t>+V&&new URLSearchParams(location.search).get('v')!==t)location.replace(location.pathname+'?v='+t)}).catch(()=>{});
 check();document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()})}</script></body></html>
