@@ -21,22 +21,14 @@ label{display:grid;gap:3px;font-size:14px;color:var(--mut)}a{color:inherit}
 </style></head><body>
 
 <style>
-#hero{background:var(--fair);color:#fff;padding-bottom:0;position:relative;overflow:hidden}
+#hero{background:var(--fair);color:#fff}
 #hero button{background:transparent;color:#fff;border-color:#ffffff80;flex:1 1 100px;padding:4px 8px;line-height:1.1}#hero button[aria-pressed=true]{background:#fff;color:#14452a;border-color:#fff}
-#why{font-size:17px;margin-top:10px;min-height:52px}#hole{display:block;width:100vw;margin-left:calc(50% - 50vw);height:210px;overflow:visible}
-#flag{transform-origin:270px 40px;animation:w 1.6s ease-in-out infinite alternate}@keyframes w{to{transform:skewY(5deg)}}
-#rain line{animation:r .8s linear infinite}@keyframes r{to{transform:translate(-8px,34px)}}
+#why{font-size:17px;margin-top:10px;min-height:52px}
 #now{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}#now b{font:700 27px/1 "Barlow Condensed","Arial Narrow",sans-serif;display:block}#now span{font-size:13px}
 #msg{background:var(--sand);padding:12px max(16px,calc(50vw - 540px));font-weight:500}#msg:empty{display:none}
 </style>
 <section id="hero"><div class="row" id="courses"></div>
-<h1 id="verdict">Reading the sky</h1><p id="why" aria-live="polite">Loading forecasts for all your courses.</p><div id="now"></div>
-<svg id="hole" viewBox="0 0 400 210" preserveAspectRatio="xMidYMax meet" role="img" aria-label="A golf green with a flag that moves with the wind">
-<path d="M-900 120C-300 40 60 96 180 84S420 50 1300 110V210H-900Z" fill="#2f8449"/><path d="M-900 160C-200 110 60 128 200 122S440 128 1300 150V210H-900Z" fill="#46a05c"/>
-<ellipse cx="275" cy="160" rx="112" ry="24" fill="#7cc576"/><ellipse cx="268" cy="156" rx="98" ry="18" fill="#93d488"/>
-<path d="M62 166c14-20 60-20 78-6 14 12-6 24-36 24s-56-2-42-18Z" fill="#c9ad69"/><path d="M68 169c14-14 52-14 66-3 10 10-8 16-32 16s-46-2-34-13Z" fill="#efdca8"/>
-<ellipse cx="270" cy="157" rx="6" ry="2.4" fill="#174527"/><path d="M270 157l42 7" stroke="#5aa45d" stroke-width="3"/><path d="M270 157V38" stroke="#fff" stroke-width="3"/><g id="flag"></g>
-<circle cx="222" cy="159" r="5" fill="#fff"/><path d="M218 162a5 5 0 0 0 8 0Z" fill="#c4d6c6"/><g id="rain" stroke="#d5ecff" stroke-width="1.6" stroke-linecap="round"></g></svg></section>
+<h1 id="verdict">Reading the sky</h1><p id="why" aria-live="polite">Loading forecasts for all your courses.</p><div id="now"></div></section>
 <div id="msg" role="status"></div>
 
 <style>#tee .f{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-bottom:16px}#tee select{width:100%}#best button{text-align:left;padding:8px 12px;line-height:1.2;flex:1 1 150px}#best small{display:block;font:14px Barlow,sans-serif}</style>
@@ -56,9 +48,8 @@ label{display:grid;gap:3px;font-size:14px;color:var(--mut)}a{color:inherit}
 <div id="bar"><button id="play">Pause</button><input id="scrub" type="range" min="0" max="0" value="0" aria-label="Radar time"><span id="stamp"></span></div>
 <p class="mut" id="srcnote">RainViewer radar over satellite imagery. Loops the last two hours, updated about every 10 minutes.</p></section>
 
-<style>#wear .g{display:grid;grid-template-columns:minmax(130px,250px) minmax(0,1fr);gap:20px 32px;align-items:start}#man{width:100%;display:block}#wl{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0 32px}#wl li{border-top:1px solid var(--line);padding:11px 0}#wl span{color:var(--mut);font-size:14px;display:block}#wl b{font:700 22px/1.12 "Barlow Condensed","Arial Narrow",sans-serif;display:block}#wl i{font-style:normal;font-size:15px}#wt{font-size:18px}
-@media(max-width:620px){#wear .g{grid-template-columns:minmax(0,1fr)}#man{height:310px}}</style>
-<section id="wear"><h2>What to wear</h2><p id="wt">Loading the weather for your round.</p><div class="g"><svg id="man" viewBox="0 0 240 330" role="img" aria-label="A golfer dressed for the forecast"></svg><ul id="wl"></ul></div><p class="mut" style="margin-top:14px" id="wn"></p></section>
+<style>#wl{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0 32px}#wl li{border-top:1px solid var(--line);padding:11px 0}#wl span{color:var(--mut);font-size:14px;display:block}#wl b{font:700 22px/1.12 "Barlow Condensed","Arial Narrow",sans-serif;display:block}#wl i{font-style:normal;font-size:15px}#wt{font-size:18px}</style>
+<section id="wear"><h2>What to wear</h2><p id="wt">Loading the weather for your round.</p><ul id="wl"></ul><p class="mut" style="margin-top:14px" id="wn"></p></section>
 
 <style>#wind .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px;align-items:center}#dial{width:100%;max-width:290px;margin:auto;display:block}#wind input{width:100%;padding:0;accent-color:var(--fair)}</style>
 <section class="mint" id="wind"><h2>What the wind does to your shot</h2><div class="g"><svg id="dial" viewBox="0 0 240 240" role="img" aria-label="Wind direction against your shot line"></svg><div>
@@ -111,9 +102,6 @@ const kv=(a,b,c)=>`<div><span class="mut">${a}</span><span class="big">${b}</spa
 const draw=()=>{const c=C[S.c];$('courses').innerHTML=C.map((x,i)=>`<button data-c="${i}" aria-pressed="${i==S.c}">${x.n}</button>`).join('');$('aw').href='https://www.accuweather.com/en/ca/'+c.aw;$('aw').textContent='Compare with AccuWeather hourly for '+['Pitt Meadows','Burnaby','Marpole, South Vancouver'][S.c];if(!W)return;
  const H=W[S.c].hrs,n=[...H].reverse().find(h=>h.t<=now())||H[0],[rise,set]=sun(S.day,c),r=S.tee?sm(S.c,S.tee):null,os=S.tee?C.map((x,i)=>({n:x.n,i,s:i==S.c?null:sm(i,S.tee)})).filter(x=>x.s).sort((a,b)=>a.s.avg-b.s.avg):[];
  $('now').innerHTML=[[Math.round(n.temp)+'°','now, feels '+Math.round(n.feel)+'°'],[Math.round(n.wind),'km/h from '+comp(n.dir)],[n.each.some(q=>q.g!=null)?Math.round(n.gust):'–','km/h gusts'],[hm(sun(mid(now()),c)[1]).replace(' pm',''),'sunset pm']].map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
- const k=Math.min(1,n.gust/45),y=40+(1-k)*30;$('flag').innerHTML=`<path d="M270 40Q${285+k*12} ${42+(1-k)*14} ${284+k*46} ${y+8}L270 72Z" fill="#e02b33"/><path d="M270 60Q${285+k*8} ${60+(1-k)*8} ${284+k*46} ${y+8}L270 72Z" fill="#a9161d"/>`;$('flag').style.animationDuration=2.4-k*1.9+'s';
- const wet=win(S.c,now())[0]?.rain>=.1;$('rain').innerHTML=wet?[...Array(34)].map((_,i)=>`<line x1="${i*37%420}" y1="${i*53%150-20}" x2="${i*37%420-4}" y2="${i*53%150-6}"/>`).join(''):'';
- {const q=r?r.h[0]:n,m=S.tee?S.day:mid(now()),[a,b]=sun(m,c);window.teeWx={wind:q.wind,gust:q.gust,dir:q.dir,rain:q.rain,snow:q.snow,code:q.code,rise:a,set:b,t:S.tee||now(),course:S.c,label:S.tee?dn(S.tee)+' at '+hm(S.tee):''};dispatchEvent(new Event('teewx'))}
  if(!r){$('verdict').textContent='No round possible';$('why').textContent='No daylight left on this day. Pick another.';$('round').innerHTML=''}
  else{$('verdict').textContent=verdict(r,set);
  $('why').textContent=`${dn(S.tee)}, ${hm(S.tee)}, ${S.holes} holes at ${c.f}${r.h[0].each.some(q=>q.n[0]=='Y'&&q.r!=null)?', using the Yr forecast':''}. `+(()=>{if(!os.length)return'';if(os[0].s.avg<r.avg-.35)return os[0].n+' looks better at that time.';const q=os.filter(x=>x.s.avg<r.avg+.35).map(x=>x.n);return q.length?q.join(' and ')+(q.length>1?' look':' looks')+' about the same.':'It looks better than '+os.map(x=>x.n).join(' and ')+'.'})();
@@ -128,7 +116,7 @@ const draw=()=>{const c=C[S.c];$('courses').innerHTML=C.map((x,i)=>`<button data
  $('mod').innerHTML=e.map(q=>`<div><span>${q.n}</span><i style="width:${q.r/x*100}%"></i><b>${q.r.toFixed(1)} mm</b></div>`).join('')}
  dial(r?r.h[0]:n)};
 // Clothing: built from the coldest feels-like, rain, gusts and ground for the chosen round
-const wear=(r,soak)=>{if(!r){$('wt').textContent='Pick a tee time to see what to wear.';$('wl').innerHTML=$('man').innerHTML=$('wn').textContent='';window.teeKit=null;return}
+const wear=(r,soak)=>{if(!r){$('wt').textContent='Pick a tee time to see what to wear.';$('wl').innerHTML=$('wn').textContent='';return}
  const cart=S.ride=='cart',lo=r.feel,hi=Math.max(...r.h.map(h=>h.feel)),t=lo+(cart?-2:1),snow=r.snow>0,wet=snow||r.rain>=.8,damp=!wet&&(r.rain>=.2||r.prob>=50),gust=r.gust,windy=gust>=30,mud=soak!=null&&soak>=15,b=t<3?0:t<8?1:t<14?2:t<20?3:4,mo=L(S.tee).getUTCMonth(),sunny=r.h.some(h=>h.code<=2),uv=mo>2&&mo<9&&sunny,brolly=wet&&!snow&&gust<35&&!r.storm;
  const it=[['Head',b<1?'Beanie that covers your ears':b<2?(wet?'Waterproof cap, beanie in the bag':'Beanie or warm cap'):wet||damp?'Waterproof cap':'Cap or visor',wet&&b>0?'The brim keeps rain off your face.':b<2?'You lose heat fast standing on the green.':'Keeps the sun out of your eyes.'],
  ['Base layer',['Thermal long-sleeve top','Thermal long-sleeve top','Long-sleeve or regular polo','Breathable polo','Light, breathable polo'][b],b<2?'Close-fitting and moisture-wicking. Skip cotton, it stays wet.':'Moisture-wicking fabric dries faster than cotton.'],
@@ -141,10 +129,7 @@ const wear=(r,soak)=>{if(!r){$('wt').textContent='Pick a tee time to see what to
  const sky=snow?'possible snow':r.rain>=4?'steady rain':wet?'some rain':damp?'a chance of rain':'dry weather';
  $('wt').textContent=(r.storm?'Thunder is possible, so plan to stay off the course. If it clears, dress ':'Dress ')+`for ${Math.round(lo)}° feels-like and ${sky}${windy?`, with gusts to ${Math.round(gust)} km/h`:''}.`+(hi-lo>=4?` It climbs to about ${Math.round(hi)}°, so wear layers you can take off.`:'');
  $('wl').innerHTML=it.map(x=>`<li><span>${x[0]}</span><b>${esc(x[1])}</b><i>${esc(x[2])}</i></li>`).join('');
- $('wn').textContent=(cart?'Set for riding. You cool down faster in a cart, so this is a little warmer than for walking.':'Set for walking. If you ride, go a layer warmer.')+' General advice, so adjust for how you feel the cold.';
- const cold=b<1,O=wet?['#f2b134','#cf8d17']:windy||cold?['#2f7f86','#215e64']:b<2?['#e2572f','#b83f1d']:b<3?['#d9486a','#ad3150']:['#ffffff','#d5ddd8'],G_=wet?['#34525f','#263f4a']:b<1?['#4a5560','#37414a']:b<3?['#8a6f4e','#6d5639']:['#f0c24b','#cf9f2b'];
- window.teeKit={top:O[0],top2:O[1],legs:G_[0],legs2:G_[1],shorts:b>3&&!wet,sleeves:!(b>2&&!wet&&!windy),hat:cold||b<2&&!wet?'beanie':'cap',hatC:wet||damp?'#34525f':b<2?'#d9486a':'#e2572f',glove:wet?'#22333c':b<2?'#7a2f45':'#ffffff',both:wet||b<2,shoe:wet||mud||damp||b<2?'#2b3438':'#ffffff',collar:b<3||wet||windy?'zip':'polo',brolly,wet,snow};dispatchEvent(new Event('teekit'));
- $('man').setAttribute('aria-label','A golfer dressed for the round: '+it.slice(0,7).map(x=>x[1]).join(', '))};
+ $('wn').textContent=(cart?'Set for riding. You cool down faster in a cart, so this is a little warmer than for walking.':'Set for walking. If you ride, go a layer warmer.')+' General advice, so adjust for how you feel the cold.';};
 let dh=null;const dial=h=>{if(h)dh=h;const y=+$('yd').value,b=+$('dr').value;$('ydo').textContent=y+' yards';$('dro').textContent=comp(b)+', '+b+'°';if(!dh)return;
  const mph=dh.wind*.6214,a=(dh.dir-b)*Math.PI/180,hd=mph*Math.cos(a),x=mph*Math.sin(a),p=y*(1+(hd>0?hd*.01:hd*.005))+(70-(dh.temp*1.8+32))/10*2*y/200,ar=(d,r1,r2,col,w,m)=>{const q=d*Math.PI/180,s=Math.sin(q),k=-Math.cos(q);return`<path d="M${120+s*r1} ${120+k*r1}L${120+s*r2} ${120+k*r2}" stroke="${col}" stroke-width="${w}" marker-end="url(#${m})"/>`};
  $('plays').textContent='Plays like '+Math.round(p)+' yards';$('playsw').textContent=`${Math.round(dh.wind)} km/h ${Math.abs(hd)<1.5?'mostly across':hd>0?'into you':'behind you'}${Math.abs(x)>2?', pushing the ball '+(x>0?'left':'right'):''}, at ${Math.round(dh.temp)}°.`;
@@ -208,7 +193,6 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&now()-las
 setInterval(()=>{if(!document.hidden){load();nowcast()}},300000);setInterval(()=>{if(!document.hidden){forecast().then(alerts)}},1800000);
 S.day=mid(now());days();times();if(!S.tee){S.day+=86400;$('day').value=S.day;times()}draw();dial();all();
 }</script>
-<script src="golfer.js?v=8" defer></script>
 <script>{// Browsers may keep an old copy for a while. Ask for the current version and reload once if this one is behind.
-const V='8';const check=()=>fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(t=>{t=t.trim();if(/^\d+$/.test(t)&&+t>+V&&new URLSearchParams(location.search).get('v')!==t)location.replace(location.pathname+'?v='+t)}).catch(()=>{});
+const V='9';const check=()=>fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(t=>{t=t.trim();if(/^\d+$/.test(t)&&+t>+V&&new URLSearchParams(location.search).get('v')!==t)location.replace(location.pathname+'?v='+t)}).catch(()=>{});
 check();document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()})}</script></body></html>
