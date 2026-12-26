@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Tee time radar</title>
+<html lang="en"><head><meta charset="utf-8"><title>Accubirdie</title>
+<meta name="description" content="Golf weather, radar and tee times for Pitt Meadows, Burnaby Mountain and South Vancouver."><meta property="og:title" content="Accubirdie"><meta property="og:site_name" content="Accubirdie"><meta property="og:description" content="Golf weather, radar and tee times for Pitt Meadows, Burnaby Mountain and South Vancouver."><meta property="og:type" content="website"><meta property="og:url" content="https://sheldonbarr.github.io/Accubirdie/"><meta name="apple-mobile-web-app-title" content="Accubirdie">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -194,5 +195,5 @@ setInterval(()=>{if(!document.hidden){load();nowcast()}},300000);setInterval(()=
 S.day=mid(now());days();times();draw();dial();all();
 }</script>
 <script>{// Browsers may keep an old copy for a while. Ask for the current version and reload once if this one is behind.
-const V='14';const check=()=>fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(t=>{t=t.trim();if(/^\d+$/.test(t)&&+t>+V&&new URLSearchParams(location.search).get('v')!==t)location.replace(location.pathname+'?v='+t)}).catch(()=>{});
+const V='15';const check=()=>fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(t=>{t=t.trim();if(/^\d+$/.test(t)&&+t>+V&&new URLSearchParams(location.search).get('v')!==t)location.replace(location.pathname+'?v='+t)}).catch(()=>{});
 check();document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()})}</script></body></html>
