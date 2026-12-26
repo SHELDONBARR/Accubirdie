@@ -163,7 +163,7 @@ const dims=async l=>{const x=new DOMParser().parseFromString(await get(`${GEO}?s
 
 const L_=window.L;
 const frames=async()=>{const j=await get('https://api.rainviewer.com/public/weather-maps.json');return j.radar.past.map(p=>({t:p.time,l:L_.tileLayer(`${j.host}${p.path}/256/{z}/{x}/{y}/2/1_1.png`,{opacity:0,zIndex:5,maxNativeZoom:7,attribution:'RainViewer'})}))};
-const show=i=>{if(!F.length)return;fi=(i+F.length)%F.length;F.forEach((f,j)=>{if(j==fi){if(!map.hasLayer(f.l))f.l.addTo(map);f.l.setOpacity(.8)}else if(map.hasLayer(f.l))f.l.setOpacity(0)});$('scrub').value=fi;$('stamp').textContent=hm(F[fi].t)};
+const show=i=>{if(!F.length)return;fi=(i+F.length)%F.length;F.forEach((f,j)=>{if(j==fi){if(!map.hasLayer(f.l))f.l.addTo(map);f.l.setOpacity(.45)}else if(map.hasLayer(f.l))f.l.setOpacity(0)});$('scrub').value=fi;$('stamp').textContent=hm(F[fi].t)};
 // The loop runs by itself while the map is on screen, and holds on the newest scan
 const stop=()=>{clearTimeout(tm);tm=0};
 const go=()=>{$('play').textContent=want?'Pause':'Play';if(tm||!want||!seen||document.hidden||!F.length)return;F.forEach(f=>map.hasLayer(f.l)||f.l.setOpacity(0).addTo(map));show(fi);const tick=()=>{show(fi+1);tm=setTimeout(tick,fi==F.length-1?1800:450)};tm=setTimeout(tick,1200)};
@@ -178,7 +178,7 @@ const nowcast=async()=>{const ci=S.c,c=C[ci],q=(l,t)=>get(`${GEO}?service=WMS&ve
 
 const ES='https://server.arcgisonline.com/ArcGIS/rest/services/',T_='/MapServer/tile/{z}/{y}/{x}';
 map=L_.map('map',{scrollWheelZoom:false,zoomSnap:.25,maxZoom:16,fadeAnimation:false,layers:[L_.tileLayer(ES+'World_Imagery'+T_,{maxZoom:18,attribution:'Esri, Maxar'}),L_.tileLayer(ES+'Reference/World_Boundaries_and_Places'+T_,{maxZoom:18,zIndex:6})]});const both=()=>map.fitBounds(C.map(c=>[c.lat,c.lon]),{padding:[52,70],maxZoom:11});both();
-C.forEach((c,i)=>L_.circleMarker([c.lat,c.lon],{radius:8,color:'#fff',weight:3,fillColor:'#c81e26',fillOpacity:1}).addTo(map).bindTooltip(c.n,{permanent:true,direction:i==1?'top':'bottom',className:'pin'}));
+C.forEach((c,i)=>L_.circleMarker([c.lat,c.lon],{radius:8,color:'#fff',weight:3,fillColor:'#c81e26',fillOpacity:1}).addTo(map).bindTooltip(c.n,{permanent:true,direction:['bottom','top','right'][i],className:'pin'}));
 C.flatMap(c=>c.pins||[]).forEach(p=>L_.circleMarker([p[1],p[2]],{radius:5,color:'#fff',weight:2,fillColor:'#14452a',fillOpacity:1}).addTo(map).bindTooltip(esc(p[0]),{className:'pin'}));
 $('scrub').oninput=e=>{want=false;stop();go();show(+e.target.value)};
 $('play').onclick=()=>{want=!want;stop();go()};
@@ -194,5 +194,5 @@ setInterval(()=>{if(!document.hidden){load();nowcast()}},300000);setInterval(()=
 S.day=mid(now());days();times();draw();dial();all();
 }</script>
 <script>{// Browsers may keep an old copy for a while. Ask for the current version and reload once if this one is behind.
-const V='10';const check=()=>fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(t=>{t=t.trim();if(/^\d+$/.test(t)&&+t>+V&&new URLSearchParams(location.search).get('v')!==t)location.replace(location.pathname+'?v='+t)}).catch(()=>{});
+const V='11';const check=()=>fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(t=>{t=t.trim();if(/^\d+$/.test(t)&&+t>+V&&new URLSearchParams(location.search).get('v')!==t)location.replace(location.pathname+'?v='+t)}).catch(()=>{});
 check();document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()})}</script></body></html>
