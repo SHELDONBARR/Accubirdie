@@ -46,7 +46,8 @@ label{display:grid;gap:3px;font-size:14px;color:var(--mut)}a{color:inherit}
 <section class="mint" id="radar"><h2>Radar</h2><p id="arrive">Checking the radar over the course.</p><div id="next"></div><p class="mut">Rain rate over the course in mm/h, projected from radar movement.</p>
 <div id="map"></div>
 <div id="bar"><button id="play">Pause</button><input id="scrub" type="range" min="0" max="0" value="0" aria-label="Radar time"><span id="stamp"></span></div>
-<p class="mut" id="srcnote">RainViewer radar over satellite imagery. Loops the last two hours, updated about every 10 minutes.</p></section>
+<p class="mut" id="srcnote">RainViewer radar over satellite imagery. Loops the last two hours, updated about every 10 minutes.</p>
+<a id="aw" target="_blank" rel="noopener">Compare with AccuWeather</a></section>
 
 <style>#wl{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:0 32px}#wl li{border-top:1px solid var(--line);padding:9px 0;display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:baseline}#wl span{color:var(--mut);font-size:15px}#wl b{font-weight:600}</style>
 <section id="wear"><h2>What to wear</h2><p id="wt">Loading the weather for your round.</p><ul id="wl"></ul></section>
@@ -57,8 +58,8 @@ label{display:grid;gap:3px;font-size:14px;color:var(--mut)}a{color:inherit}
 <label>Shot direction: <output id="dro"></output><input id="dr" type="range" min="0" max="345" step="15" value="0"></label>
 <span class="big" id="plays"></span><p id="playsw"></p><p class="mut">Rule of thumb: 1% longer per mph into the wind, 0.5% shorter per mph downwind, and about 2 yards per 10 °F on a 200-yard shot. Hills and lie are not included.</p></div></div></section>
 
-<style>#mod div{display:grid;grid-template-columns:126px 1fr 74px;gap:10px;align-items:center;margin:9px 0}#mod i{height:18px;background:var(--blue);border-radius:3px;min-width:2px;display:block}#mod b{text-align:right}#aw{display:inline-flex;align-items:center;min-height:44px;font-weight:600}</style>
-<section id="agree"><h2>Do the forecasts agree?</h2><p id="agw"></p><div id="mod"></div><p><a id="aw" target="_blank" rel="noopener">Compare with AccuWeather</a></p><button id="ref">Refresh now</button>
+<style>#aw{display:inline-flex;align-items:center;min-height:44px;font-weight:600}</style>
+<section id="about"><button id="ref">Refresh now</button>
 <p class="mut" style="margin-top:14px">Times are BC time (UTC-7 all year). Yr leads. The other forecasts fill in gusts and rain chance, and take over if Yr is down. Forecasts are estimates and radar can miss light rain. If you hear thunder, get off the course and wait 30 minutes after the last rumble. Official warnings: <a href="https://weather.gc.ca/">weather.gc.ca</a>. Data: <a href="https://api.met.no/">MET Norway</a> (the service behind Yr, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, blended with other models), Environment and Climate Change Canada, Open-Meteo, RainViewer.</p></section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -105,15 +106,12 @@ const draw=()=>{const c=C[S.c];$('courses').innerHTML=C.map((x,i)=>`<button data
  if(!r){const td=S.day==mid(now());$('verdict').textContent=!td?'No round possible':'Too late to play today';$('why').textContent=!td?'No daylight left on this day. Pick another.':'Not enough daylight left. Pick another day, or tap one of the best tee times below.';$('round').innerHTML=''}
  else{$('verdict').textContent=verdict(r,set);
  $('why').textContent=`${dn(S.tee)}, ${hm(S.tee)}, ${S.holes} holes at ${c.f}${r.h[0].each.some(q=>q.n[0]=='Y'&&q.r!=null)?', using the Yr forecast':''}. `+(()=>{if(!os.length)return'';if(os[0].s.avg<r.avg-.35)return os[0].n+' looks better at that time.';const q=os.filter(x=>x.s.avg<r.avg+.35).map(x=>x.n);return q.length?q.join(' and ')+(q.length>1?' look':' looks')+' about the same.':'It looks better than '+os.map(x=>x.n).join(' and ')+'.'})();
- const rs=r.h[0].each.map((q,j)=>r.h.reduce((a,h)=>a+(h.each[j]?.r||0)*h.w,0)).filter((x,j)=>r.h.some(h=>h.each[j]?.r!=null));if(Math.max(...rs)-Math.min(...rs)>=2)$('why').textContent+=' Other forecasts disagree on rain, so check the comparison below.';
+ const rs=r.h[0].each.map((q,j)=>r.h.reduce((a,h)=>a+(h.each[j]?.r||0)*h.w,0)).filter((x,j)=>r.h.some(h=>h.each[j]?.r!=null));if(Math.max(...rs)-Math.min(...rs)>=2)$('why').textContent+=' Other forecasts disagree on rain, so check again closer to tee time.';
  $('round').innerHTML=kv('Rain during round',r.rain<.1?'Dry':r.rain.toFixed(1)+' mm',r.h.some(h=>h.prob!=null)?'up to '+Math.round(r.prob)+'% chance':'chance not given')+kv(r.h.some(h=>h.each.some(q=>q.g!=null))?'Peak gust':'Peak wind, gusts not given',Math.round(r.gust)+' km/h','from '+comp(r.h[0].dir)+' at the start')+kv('Coldest feels-like',Math.round(r.feel)+'°',r.feel<8?'cold hands, shorter carry':'comfortable enough')+kv('Finish about',hm(r.end),r.end>set?`sunset is ${hm(set)}, pick an earlier time or 9 holes`:`sunset is ${hm(set)}`)}
  const ref=S.tee||now(),pw=H.filter(h=>h.t>ref-172800&&h.t<=ref),pr=pw.reduce((a,h)=>a+h.rain,0),mn=Math.min(...H.filter(h=>h.t>ref-32400&&h.t<=ref).map(h=>h.temp));
  $('ground').innerHTML=`<b>Ground:</b> ${H[0].t>ref-169200?'Rain history is not available right now.':pr.toFixed(0)+' mm of rain in the 48 hours before. '}${H[0].t>ref-169200?'':pr<4?'Expect decent roll.':pr<15?'Expect soft fairways and little roll.':'Expect soggy turf, plugged balls and possible cart limits.'} ${mn<=2?`<b>Frost delay possible</b>, low of ${mn.toFixed(0)}° beforehand. `:''}Check with ${c.l.map(x=>`<a href="${x[1]}" target="_blank" rel="noopener">${x[0]}</a>`).join(' or ')}`;
  const b=bests().slice(0,4);$('best').innerHTML=b.length?b.map(x=>`<button data-t="${x.t}" aria-pressed="${x.t==S.tee}">${esc(dn(x.t))} ${hm(x.t)}<small>${esc(verdict(x.r,1e12))}, ${x.r.rain<.1?'dry':x.r.rain.toFixed(1)+' mm'}, ${x.r.h.some(h=>h.each.some(q=>q.g!=null))?'gusts':'wind'} ${Math.round(x.r.gust)}</small></button>`).join(''):'<p>No full round fits in daylight this week. Try 9 holes.</p>';
  wear(r,H[0].t>ref-169200?null:pr);
- if(r){const e=r.h[0].each.map((q,j)=>({n:q.n,r:r.h.every(h=>h.each[j]?.r==null)?null:r.h.reduce((a,h)=>a+(h.each[j]?.r||0)*h.w,0)})).filter(x=>x.r!=null),x=Math.max(2,...e.map(q=>q.r)),lo=Math.min(...e.map(q=>q.r)),hi=Math.max(...e.map(q=>q.r));
- $('agw').textContent=e.length<2?'Only one forecast is available for this round.':hi<.3?'Yes. Every model keeps your round close to dry.':hi-lo<2?`Mostly. Rain during your round ranges from ${lo.toFixed(1)} to ${hi.toFixed(1)} mm.`:`Not yet. Rain during your round ranges from ${lo.toFixed(1)} to ${hi.toFixed(1)} mm, so check again closer to tee time.`;
- $('mod').innerHTML=e.map(q=>`<div><span>${q.n}</span><i style="width:${q.r/x*100}%"></i><b>${q.r.toFixed(1)} mm</b></div>`).join('')}
  dial(r?r.h[0]:n)};
 // Clothing: built from the coldest feels-like, rain, gusts and ground for the chosen round
 const wear=(r,soak)=>{if(!r){$('wt').textContent='Pick a tee time to see what to wear.';$('wl').innerHTML='';return}
@@ -196,5 +194,5 @@ setInterval(()=>{if(!document.hidden){load();nowcast()}},300000);setInterval(()=
 S.day=mid(now());days();times();draw();dial();all();
 }</script>
 <script>{// Browsers may keep an old copy for a while. Ask for the current version and reload once if this one is behind.
-const V='13';const check=()=>fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(t=>{t=t.trim();if(/^\d+$/.test(t)&&+t>+V&&new URLSearchParams(location.search).get('v')!==t)location.replace(location.pathname+'?v='+t)}).catch(()=>{});
+const V='14';const check=()=>fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(t=>{t=t.trim();if(/^\d+$/.test(t)&&+t>+V&&new URLSearchParams(location.search).get('v')!==t)location.replace(location.pathname+'?v='+t)}).catch(()=>{});
 check();document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()})}</script></body></html>
