@@ -102,7 +102,7 @@ const kv=(a,b,c)=>`<div><span class="mut">${a}</span><span class="big">${b}</spa
 const draw=()=>{const c=C[S.c];$('courses').innerHTML=C.map((x,i)=>`<button data-c="${i}" aria-pressed="${i==S.c}">${x.n}</button>`).join('');$('aw').href='https://www.accuweather.com/en/ca/'+c.aw;$('aw').textContent='Compare with AccuWeather hourly for '+['Pitt Meadows','Burnaby','Marpole, South Vancouver'][S.c];if(!W)return;
  const H=W[S.c].hrs,n=[...H].reverse().find(h=>h.t<=now())||H[0],[rise,set]=sun(S.day,c),r=S.tee?sm(S.c,S.tee):null,os=S.tee?C.map((x,i)=>({n:x.n,i,s:i==S.c?null:sm(i,S.tee)})).filter(x=>x.s).sort((a,b)=>a.s.avg-b.s.avg):[];
  $('now').innerHTML=[[Math.round(n.temp)+'°','now, feels '+Math.round(n.feel)+'°'],[Math.round(n.wind),'km/h from '+comp(n.dir)],[n.each.some(q=>q.g!=null)?Math.round(n.gust):'–','km/h gusts'],[hm(sun(mid(now()),c)[1]).replace(' pm',''),'sunset pm']].map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
- if(!r){$('verdict').textContent='No round possible';$('why').textContent='No daylight left on this day. Pick another.';$('round').innerHTML=''}
+ if(!r){const td=S.day==mid(now());$('verdict').textContent=!td?'No round possible':'Too late to play today';$('why').textContent=!td?'No daylight left on this day. Pick another.':'Not enough daylight left. Pick another day, or tap one of the best tee times below.';$('round').innerHTML=''}
  else{$('verdict').textContent=verdict(r,set);
  $('why').textContent=`${dn(S.tee)}, ${hm(S.tee)}, ${S.holes} holes at ${c.f}${r.h[0].each.some(q=>q.n[0]=='Y'&&q.r!=null)?', using the Yr forecast':''}. `+(()=>{if(!os.length)return'';if(os[0].s.avg<r.avg-.35)return os[0].n+' looks better at that time.';const q=os.filter(x=>x.s.avg<r.avg+.35).map(x=>x.n);return q.length?q.join(' and ')+(q.length>1?' look':' looks')+' about the same.':'It looks better than '+os.map(x=>x.n).join(' and ')+'.'})();
  const rs=r.h[0].each.map((q,j)=>r.h.reduce((a,h)=>a+(h.each[j]?.r||0)*h.w,0)).filter((x,j)=>r.h.some(h=>h.each[j]?.r!=null));if(Math.max(...rs)-Math.min(...rs)>=2)$('why').textContent+=' Other forecasts disagree on rain, so check the comparison below.';
@@ -143,7 +143,7 @@ const yr=async()=>{const n='Yr (MET Norway)';try{let c=null;try{c=JSON.parse(loc
  if(!c||c.d?.length!=C.length||now()-c.t>10800){c={t:now(),d:(await Promise.all(C.map(x=>get(`https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=${x.lat}&lon=${x.lon}`)))).map(yrHours)};try{localStorage.teeRadarYr=JSON.stringify(c)}catch{}}
  src(n+' forecast','Loaded '+hm(c.t));return{k:'yr',n,d:c.d}}catch{src(n+' forecast','Not available');return null}};
 let auto1=true;const fill=(id,h)=>{const e=$(id);if(e._h!==h){e._h=h;e.innerHTML=h}};
-const paint=first=>{build();if(!S.tee||S.tee<now()-3600||(first&&auto1)){const m0=mid(now()),bb=bests(),b=bb.find(x=>x.m<=m0+90000)||bb[0];S.day=b?b.m:m0;S.tee=b?b.t:0}days();$('day').value=S.day;times();draw()};
+const paint=first=>{build();if(!S.tee||S.tee<now()-3600||(first&&auto1)){const m0=mid(now()),b=bests().find(x=>mid(x.t)==m0);S.day=m0;S.tee=b?b.t:teeList(m0)[0]||0}days();$('day').value=S.day;times();draw()};
 const model=async(k,n)=>{const v='temperature_2m,apparent_temperature,precipitation,wind_speed_10m,wind_gusts_10m';try{const d=await get(`https://api.open-meteo.com/v1/forecast?latitude=${C.map(c=>c.lat)}&longitude=${C.map(c=>c.lon)}&hourly=${v}${k?'&models='+k:',precipitation_probability,wind_direction_10m,weather_code,snowfall'}&past_days=2&forecast_days=8&timeformat=unixtime&timezone=GMT`);src(n+' forecast','Loaded '+hm(now()));return{k,n,d}}catch(e){src(n+' forecast',e.message=='HTTP 429'?'Daily limit reached':'Not available');return null}};
 // Each source draws as soon as it answers, so one slow source never holds up the page. Yr is always slot 0.
 const forecast=async()=>{let old=0;const first=!W;if(first){try{const o=JSON.parse(localStorage.teeRadarData);if(now()-o.t<43200&&o.raw.length==6&&o.raw.some(Boolean)&&o.raw.every(x=>!x||x.d.length==C.length)){raw=o.raw;paint(true);old=o.t}}catch{raw=[];W=null}}
@@ -185,14 +185,14 @@ $('play').onclick=()=>{want=!want;stop();go()};
 new IntersectionObserver(e=>{seen=e[0].isIntersecting;if(seen)go();else stop()}).observe($('map'));
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else go()});
 $('courses').onclick=e=>{const i=e.target.dataset.c;if(i==null)return;S.c=+i;save();if(W)times();draw();$('next').innerHTML='';$('arrive').textContent='Checking the radar over the course.';both();nowcast()};
-$('day').onchange=e=>{auto1=false;S.tee+=+e.target.value-S.day;S.day=+e.target.value;times();draw()};$('time').onchange=e=>{auto1=false;S.tee=+e.target.value;draw()};
+$('day').onchange=e=>{auto1=false;S.tee=S.tee?S.tee+ +e.target.value-S.day:+e.target.value+36000;S.day=+e.target.value;times();draw()};$('time').onchange=e=>{auto1=false;S.tee=+e.target.value;draw()};
 $('holes').onchange=e=>{S.holes=+e.target.value;save();draw()};$('ride').onchange=e=>{S.ride=e.target.value;save();draw()};
 $('best').onclick=e=>{const b=e.target.closest('button');if(b)pick(+b.dataset.t)};$('yd').oninput=$('dr').oninput=()=>dial();
 let last=0;const all=async()=>{last=now();load();nowcast();await forecast();await alerts()};$('ref').onclick=all;
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&now()-last>600)all()});
 setInterval(()=>{if(!document.hidden){load();nowcast()}},300000);setInterval(()=>{if(!document.hidden){forecast().then(alerts)}},1800000);
-S.day=mid(now());days();times();if(!S.tee){S.day+=86400;$('day').value=S.day;times()}draw();dial();all();
+S.day=mid(now());days();times();draw();dial();all();
 }</script>
 <script>{// Browsers may keep an old copy for a while. Ask for the current version and reload once if this one is behind.
-const V='9';const check=()=>fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(t=>{t=t.trim();if(/^\d+$/.test(t)&&+t>+V&&new URLSearchParams(location.search).get('v')!==t)location.replace(location.pathname+'?v='+t)}).catch(()=>{});
+const V='10';const check=()=>fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(t=>{t=t.trim();if(/^\d+$/.test(t)&&+t>+V&&new URLSearchParams(location.search).get('v')!==t)location.replace(location.pathname+'?v='+t)}).catch(()=>{});
 check();document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()})}</script></body></html>
